@@ -1,0 +1,578 @@
+{
+  "title": "11. Search 3: Dense Retrieval 2",
+  "description": "Bi-encoder의 한계와 cross-encoder, multi-stage ranking pipeline, late interaction(MaxSim, 인덱싱 비용, 실험 결과), 사용자 관심 측면(aspect)을 주입하는 multi-task learning의 개념 위주 문제. (AAI114 Text Mining 강의자료 기준)",
+  "questions": [
+    {
+      "id": 1,
+      "type": "short",
+      "question": "일반적인 dense retriever처럼 쿼리와 문서를 '서로 독립적으로' 각각 하나의 벡터로 인코딩한 뒤 점수를 계산하는 구조를 무엇이라 하는가? (영어로)",
+      "answer": [
+        "Bi-encoder",
+        "Biencoder",
+        "Bi encoder",
+        "바이인코더",
+        "dual encoder",
+        "dual-encoder",
+        "two-tower"
+      ],
+      "explanation": "Bi-encoder에서 문서 벡터는 어떤 쿼리가 오든 항상 같다. 그래서 문서 벡터를 미리 계산해 ANN index에 저장할 수 있다."
+    },
+    {
+      "id": 2,
+      "type": "short",
+      "question": "쿼리와 문서를 하나의 입력 시퀀스로 이어 붙여, 모델이 양쪽의 모든 토큰에 함께 attention하도록 하는 구조를 무엇이라 하는가? (영어로)",
+      "answer": [
+        "Cross-encoder",
+        "Crossencoder",
+        "Cross encoder",
+        "크로스인코더"
+      ],
+      "explanation": "Cross-encoder는 이 쿼리에 대해 문서의 어떤 단어가 중요한지 파악할 수 있다."
+    },
+    {
+      "id": 3,
+      "type": "short",
+      "question": "Cross-encoder 입력 '[CLS] 쿼리 [?] 문서 [?]'에서 쿼리와 문서를 구분하고 끝을 표시하는 특수 토큰은?",
+      "answer": [
+        "[SEP]",
+        "SEP",
+        "sep토큰",
+        "SEP토큰"
+      ],
+      "explanation": "입력 형식은 [CLS] query [SEP] document [SEP]이다."
+    },
+    {
+      "id": 4,
+      "type": "short",
+      "question": "Cross-encoder 입력 시퀀스의 맨 앞에 붙는 특수 토큰은?",
+      "answer": [
+        "[CLS]",
+        "CLS",
+        "cls토큰",
+        "CLS토큰"
+      ],
+      "explanation": "[CLS] 위치의 출력 표현이 흔히 쿼리-문서 쌍의 관련도 점수 계산에 쓰인다."
+    },
+    {
+      "id": 5,
+      "type": "short",
+      "question": "그림처럼 같은 문서라도 쿼리가 '발매일'을 물을 때와 '프로듀서'를 물을 때 주목해야 할 부분이 다르다. 그런데 bi-encoder는 쿼리와 상관없이 문서 하나당 벡터를 몇 개 만드는가?",
+      "image": "images/search3/query-specific-focus.png",
+      "imageAlt": "같은 Lover 앨범 문서 두 개. 왼쪽은 Lover, studio album, Taylor Swift, released on August 23, 2019가 강조되고, 오른쪽은 Cruel Summer was produced by Jack Antonoff and Taylor Swift가 강조됨",
+      "answer": [
+        "1",
+        "1개",
+        "하나",
+        "한개",
+        "1개의고정벡터"
+      ],
+      "explanation": "Bi-encoder는 문서를 쿼리를 보지 않고 한 번만 인코딩해 고정된 벡터 하나를 만든다. 그래서 쿼리별 정보 요구(query-specific information need)를 반영하지 못할 수 있다."
+    },
+    {
+      "id": 6,
+      "type": "short",
+      "question": "각 단어의 표현을 주변 문맥 단어 임베딩들의 가중합으로 만들어 문맥을 반영하는 메커니즘으로, cross-encoder가 쿼리와 문서 토큰을 서로 연결할 수 있게 해 주는 것은? (영어로)",
+      "answer": [
+        "Self-attention",
+        "Selfattention",
+        "Self attention",
+        "Attention",
+        "셀프어텐션",
+        "어텐션",
+        "자기주의"
+      ],
+      "explanation": "a_i = Σ_j α_ij x_j. Cross-encoder에서는 쿼리와 문서가 한 시퀀스에 있으므로 쿼리 토큰이 문서 토큰에, 문서 토큰이 쿼리 토큰에 attention할 수 있다."
+    },
+    {
+      "id": 7,
+      "type": "short",
+      "question": "Self-attention에서 한 단어 i가 문맥 단어 j들에 주는 attention score α_ij를 모든 j에 대해 더하면 얼마인가?",
+      "answer": [
+        "1",
+        "1.0"
+      ],
+      "explanation": "attention score는 softmax로 정규화되어 합이 1이 되므로, 문맥 단어 임베딩의 가중 평균이 된다."
+    },
+    {
+      "id": 8,
+      "type": "short",
+      "question": "Cross-encoder를 미세조정할 때는 앞에서 배운 어떤 종류의 손실(예: point-wise 손실)을 사용하는가? (영어로)",
+      "answer": [
+        "Learning to rank",
+        "Learning-to-rank",
+        "LTR",
+        "learning to rank loss",
+        "랭킹학습",
+        "순위학습",
+        "point-wise",
+        "pointwise"
+      ],
+      "explanation": "Cross-encoder도 point-wise(BCE) 같은 learning-to-rank 손실로 미세조정한다."
+    },
+    {
+      "id": 9,
+      "type": "short",
+      "question": "Cross-encoder는 쿼리가 들어와야 쿼리-문서 쌍 전체를 처리할 수 있다. 그래서 bi-encoder와 달리 '문서 표현을 미리 계산해 인덱스에 저장해 두는 것'이 불가능하다. 이것을 영어로 무엇이라 하는가?",
+      "answer": [
+        "Pre-indexing",
+        "Preindexing",
+        "Pre indexing",
+        "Precomputation",
+        "Pre-computation",
+        "사전인덱싱",
+        "사전색인",
+        "미리인덱싱",
+        "인덱싱",
+        "indexing"
+      ],
+      "explanation": "Cross-encoder의 단점: pre-indexing이 불가능하고, 전체 cross-attention 계산이 무거워 수백만 개 문서를 점수 매기는 것은 비현실적이다(대규모 검색에 확장 불가)."
+    },
+    {
+      "id": 10,
+      "type": "short",
+      "question": "현대 검색 시스템이 효율과 정확도의 균형을 맞추기 위해, 빠른 모델로 후보를 넓게 뽑고 점점 비싼 모델로 좁혀 가는 여러 단계의 구조를 무엇이라 하는가? (영어로)",
+      "answer": [
+        "Multi-stage ranking pipeline",
+        "Multi-stage pipeline",
+        "Multistage ranking pipeline",
+        "Multi-stage ranking",
+        "Multi stage pipeline",
+        "다단계랭킹파이프라인",
+        "다단계파이프라인",
+        "다단계랭킹"
+      ],
+      "explanation": "Candidate generation → First-stage retrieval → Reranking 순서로 후보 수가 수천 → 수백 → 수십 개로 줄어든다."
+    },
+    {
+      "id": 11,
+      "type": "short",
+      "question": "Multi-stage ranking pipeline의 첫 단계로, 빠른 방법으로 넓은 범위의 문서 후보 집합을 가져오는 단계는? (영어로)",
+      "answer": [
+        "Candidate generation",
+        "Candidate generator",
+        "후보생성",
+        "후보 생성"
+      ],
+      "explanation": "Candidate generation에서는 주로 BM25 같은 빠른 방법을 사용한다."
+    },
+    {
+      "id": 12,
+      "type": "short",
+      "question": "Multi-stage ranking pipeline의 첫 단계(candidate generation)에서 쓰는 빠른 방법으로 강의에서 예로 든 lexical ranking 함수는?",
+      "answer": [
+        "BM25",
+        "BM 25",
+        "Okapi BM25"
+      ],
+      "explanation": "BM25는 inverted index를 이용해 빠르고 학습이 필요 없어 후보 생성에 적합하다."
+    },
+    {
+      "id": 13,
+      "type": "short",
+      "question": "Multi-stage ranking pipeline의 두 번째 단계(first-stage retrieval)에서 후보를 더 작고 관련 있는 부분 집합으로 좁힐 때 주로 쓰는 모델 구조는? (영어로)",
+      "answer": [
+        "Bi-encoder",
+        "Biencoder",
+        "Bi encoder",
+        "바이인코더",
+        "dual encoder",
+        "dense retriever",
+        "dense retrieval"
+      ],
+      "explanation": "Bi-encoder는 문서 벡터를 미리 인덱싱할 수 있어 빠르면서도 의미 유사도를 반영한다."
+    },
+    {
+      "id": 14,
+      "type": "short",
+      "question": "Multi-stage ranking pipeline의 마지막 단계로, cross-encoder나 LLM처럼 강력하지만 비싼 모델로 사용자에게 보여 줄 최종 순위를 만드는 단계는? (영어로)",
+      "answer": [
+        "Reranking",
+        "Re-ranking",
+        "Reranker",
+        "Re-ranker",
+        "재순위화",
+        "리랭킹",
+        "재정렬"
+      ],
+      "explanation": "후보가 수십~수백 개로 줄어든 뒤이므로 비싼 모델을 써도 감당할 수 있다."
+    },
+    {
+      "id": 15,
+      "type": "short",
+      "question": "쿼리와 문서를 bi-encoder처럼 독립적으로 인코딩(사전 계산 가능)하면서도, 맨 마지막에 토큰 수준의 세밀한 상호작용을 계산하는 방식은? (영어로)",
+      "answer": [
+        "Late interaction",
+        "Lateinteraction",
+        "late-interaction",
+        "레이트인터랙션",
+        "후기상호작용",
+        "지연상호작용"
+      ],
+      "explanation": "인코딩 중에는 상호작용이 없고, 상호작용은 점수를 계산하는 마지막에만 일어난다."
+    },
+    {
+      "id": 16,
+      "type": "short",
+      "question": "SIGIR 2020에서 발표되었고, 강의 실험 결과에서 late interaction의 대표 모델로 나온 retriever의 이름은?",
+      "answer": [
+        "ColBERT",
+        "Colbert",
+        "콜버트"
+      ],
+      "explanation": "ColBERT는 bi-encoder와 cross-encoder 사이에서 성능과 효율의 균형을 잘 잡는다."
+    },
+    {
+      "id": 17,
+      "type": "short",
+      "question": "Late interaction 점수 score(q, d) = Σ_m max_l (e_qmᵀ e_dl)에서, 각 쿼리 토큰은 모든 문서 토큰과의 유사도 중 무엇을 고른 뒤 합산하는가?",
+      "answer": [
+        "최댓값",
+        "최대값",
+        "최대",
+        "max",
+        "maximum",
+        "가장큰값",
+        "가장유사한토큰"
+      ],
+      "explanation": "각 쿼리 토큰마다 가장 비슷한 문서 토큰을 찾고, 그 유사도들을 모두 더해 최종 점수를 만든다."
+    },
+    {
+      "id": 18,
+      "type": "short",
+      "question": "Late interaction에서 각 쿼리 토큰 벡터와 모든 문서 토큰 벡터의 유사도 중 최댓값을 구하는 연산을 줄여서 무엇이라 부르는가? (영어로)",
+      "answer": [
+        "MaxSim",
+        "Max Sim",
+        "Max-Sim",
+        "Maximum similarity",
+        "MaxSimilarity",
+        "맥스심"
+      ],
+      "explanation": "MaxSim(q_m) = max_l e_qmᵀ e_dl. 쿼리 토큰 수만큼 MaxSim이 계산되고 Σ로 합쳐진다.",
+      "explanationImage": "images/search3/late-interaction.png",
+      "explanationImageAlt": "Query 쪽 초록 토큰들과 Document 쪽 파란 토큰들이 각각 따로 인코딩되고, 맨 위에서 MaxSim 상자 세 개를 거쳐 Σ로 합산되는 late interaction 구조"
+    },
+    {
+      "id": 19,
+      "type": "short",
+      "question": "쿼리 토큰 벡터가 [0.9, 0.1], [0.2, 0.8]이고 문서 토큰 벡터가 [0.7, 0.3], [0.4, 0.9], [0.1, 0.6], [0.8, 0.2]일 때, 내적을 사용한 late interaction 점수는?",
+      "answer": [
+        "1.54"
+      ],
+      "explanation": "첫 번째 쿼리 토큰과의 내적: 0.66, 0.45, 0.15, 0.74 → 최대 0.74. 두 번째 쿼리 토큰과의 내적: 0.38, 0.80, 0.50, 0.24 → 최대 0.80. 합 = 0.74 + 0.80 = 1.54."
+    },
+    {
+      "id": 20,
+      "type": "short",
+      "question": "일반 bi-encoder는 문서당 벡터 하나를 저장한다. 이에 비해 late interaction은 문서마다 무엇을 저장해야 하는가?",
+      "answer": [
+        "토큰 벡터",
+        "토큰벡터",
+        "모든토큰벡터",
+        "여러토큰벡터",
+        "토큰임베딩",
+        "모든토큰임베딩",
+        "token vectors",
+        "token embeddings",
+        "token-level vectors",
+        "여러개의토큰벡터"
+      ],
+      "explanation": "모든 문서 토큰의 임베딩을 저장해야 하므로 저장 공간이 훨씬 커진다. ANN도 문서 수준이 아니라 토큰 수준 벡터에서 동작해야 한다."
+    },
+    {
+      "id": 21,
+      "type": "short",
+      "question": "BEIR 실험(다른 코퍼스에서 학습한 retriever를 목표 코퍼스에 미세조정 없이 적용)에서, 미세조정 없이도 여전히 매우 강한 베이스라인으로 나타난 방법은?",
+      "answer": [
+        "BM25",
+        "BM 25",
+        "Okapi BM25"
+      ],
+      "explanation": "BM25는 학습이 필요 없어 도메인이 바뀌어도 강하다. bi-encoder는 과제별 미세조정 없이는 일반화가 약하다."
+    },
+    {
+      "id": 22,
+      "type": "short",
+      "question": "전자상거래의 category, brand, color나 학술 논문의 background, method, findings처럼, 사용자가 관심을 갖는 것으로 이미 알려진 문서의 속성을 강의에서 무엇이라 부르는가? (영어로)",
+      "answer": [
+        "User-interested aspects",
+        "Aspect",
+        "Aspects",
+        "user-interested aspect",
+        "측면",
+        "관점",
+        "사용자관심측면",
+        "속성"
+      ],
+      "explanation": "이런 aspect를 bi-encoder에 명시적으로 주입하면, 텍스트 전체를 벡터 하나로 압축할 때 잃기 쉬운 세밀한 신호를 보강할 수 있다."
+    },
+    {
+      "id": 23,
+      "type": "short",
+      "question": "Aspect를 주입하는 가장 단순한(naive) 방법은 문서에 'Category: sneakers, Brand: Adidas, Color: black' 같은 aspect 주석을 무엇으로 덧붙이는 것인가? (영어로)",
+      "answer": [
+        "Additional input context",
+        "Input context",
+        "additional context",
+        "추가입력문맥",
+        "추가입력",
+        "입력문맥",
+        "추가입력컨텍스트"
+      ],
+      "explanation": "aspect 주석을 입력에 직접 넣으면 dense vector가 사용자 관심 신호를 더 잘 담을 수 있다."
+    },
+    {
+      "id": 24,
+      "type": "short",
+      "question": "그림처럼 문서와 달리 쿼리에는 aspect 주석을 미리 달아 둘 수 없다. 쿼리는 언제 도착하기 때문인가? (영어로)",
+      "image": "images/search3/query-aspect-unknown.png",
+      "imageAlt": "왼쪽 문서는 텍스트 옆에 Category: sneakers, Brand: Adidas, Color: black이 붙어 Retriever에 들어가고, 오른쪽 쿼리 'dark running shoes with a three-stripes pattern'(test time)은 Category: ?, Brand: ?, Color: ?로 비어 있는 그림",
+      "answer": [
+        "Serving time",
+        "Test time",
+        "At serving time",
+        "Inference time",
+        "Query time",
+        "서빙시점",
+        "서빙타임",
+        "테스트시점",
+        "추론시점",
+        "실시간"
+      ],
+      "explanation": "쿼리는 서빙(테스트) 시점에 들어오므로 미리 주석을 달 수 없고, 그때그때 도구나 LLM으로 주석을 달면 느려서 검색 효율이 떨어진다."
+    },
+    {
+      "id": 25,
+      "type": "short",
+      "question": "처음 보는 임의의 텍스트(예: 쿼리)에 aspect 값(sneakers, adidas, black 등)을 할당하는 과제는 기계학습에서 어떤 과제인가? (영어로)",
+      "answer": [
+        "Classification",
+        "Aspect classification",
+        "분류",
+        "분류과제",
+        "classify"
+      ],
+      "explanation": "그래서 '검색은 분류로 강화될 수 있다(Search can be enhanced by classification)'."
+    },
+    {
+      "id": 26,
+      "type": "short",
+      "question": "Retriever를 검색 관련도 학습과 aspect 분류 과제로 '동시에' 학습시키는 방식을 무엇이라 하는가? (영어로)",
+      "answer": [
+        "Multi-task learning",
+        "Multitask learning",
+        "Multi task learning",
+        "MTL",
+        "다중작업학습",
+        "멀티태스크학습",
+        "다중과제학습"
+      ],
+      "explanation": "전체 손실은 L_rank + λ Σ_{a∈A} L_CE^(a)처럼 learning-to-rank 손실과 aspect별 분류 손실의 합이다."
+    },
+    {
+      "id": 27,
+      "type": "short",
+      "question": "Multi-task learning에서 category, brand, color 분류기를 학습시키는 데 사용하는 손실 함수는? (영어로)",
+      "answer": [
+        "Cross-entropy",
+        "Cross entropy",
+        "Crossentropy",
+        "CE",
+        "Cross-entropy loss",
+        "교차엔트로피",
+        "크로스엔트로피"
+      ],
+      "explanation": "aspect 분류는 여러 aspect 값 중 하나를 고르는 분류이므로 cross-entropy 손실을 사용한다.",
+      "explanationImage": "images/search3/aspect-multitask.png",
+      "explanationImageAlt": "Query(training)와 Document가 각각 Retriever를 거쳐 Learning to rank loss로 연결되고, 문서 벡터는 Category/Brand/Color classifier로 가서 sneakers, adidas, black을 맞히는 Cross-entropy loss로 연결됨. 전체 손실 L_rank + λ Σ L_CE"
+    },
+    {
+      "id": 28,
+      "type": "short",
+      "question": "Aspect multi-task learning에서 retriever가 (1) 쿼리-문서 관련도를 학습하는 데 쓰는 손실은 무엇인가? (point/pair/list-wise 손실을 통틀어 부르는 이름, 영어로)",
+      "answer": [
+        "Learning to rank loss",
+        "Learning to rank",
+        "Learning-to-rank",
+        "LTR",
+        "ranking loss",
+        "rank loss",
+        "랭킹손실",
+        "랭킹학습손실"
+      ],
+      "explanation": "Retriever는 (1) learning-to-rank 손실로 관련도를, (2) cross-entropy 손실로 aspect 구분을 함께 학습한다."
+    },
+    {
+      "id": 29,
+      "type": "choice",
+      "question": "Bi-encoder의 잠재적인 문제로 강의에서 지적한 것은?",
+      "choices": [
+        "쿼리마다 문서를 다시 인코딩해야 해서 너무 느리다",
+        "문서를 쿼리와 상관없이 고정된 벡터 하나로 표현하므로, 쿼리마다 문서 단어의 중요도가 달라지는 동적인 상호작용을 반영하지 못한다",
+        "문서 벡터를 미리 계산해 둘 수 없다",
+        "단어 수 기반의 sparse vector를 사용한다"
+      ],
+      "answer": 1,
+      "explanation": "사람은 쿼리에 따라 문서의 다른 부분을 읽지만, bi-encoder는 쿼리를 고려하지 않고 문서를 한 번만 인코딩한다. 1·3번은 cross-encoder의 특징이다."
+    },
+    {
+      "id": 30,
+      "type": "choice",
+      "question": "그림은 같은 Lover 앨범 문서를 두 쿼리와 함께 cross-encoder에 넣은 예다. 이 그림이 보여 주는 cross-encoder의 특징은?",
+      "image": "images/search3/cross-encoder-example.png",
+      "imageAlt": "Retriever에 [CLS] Query [SEP] Document [SEP]가 입력됨. Query 1 'taylor swift lover release date'에서는 release date와 문서의 released on August 23, 2019가 초록색으로, Query 2 'taylor swift cruel summer producer'에서는 producer와 was produced by Jack Antonoff and가 노란색으로 강조됨",
+      "choices": [
+        "쿼리와 상관없이 문서의 같은 부분이 항상 강조된다",
+        "쿼리와 문서가 토큰 단위로 상호작용하여, 같은 문서라도 쿼리에 따라 다른 부분을 강조할 수 있다",
+        "문서 벡터를 미리 계산해 ANN index에 저장한다",
+        "쿼리와 문서를 따로 인코딩한 뒤 마지막에 내적만 계산한다"
+      ],
+      "answer": 1,
+      "explanation": "쿼리 1(발매일)에서는 released on August 23, 2019에, 쿼리 2(프로듀서)에서는 was produced by Jack Antonoff에 주목한다."
+    },
+    {
+      "id": 31,
+      "type": "choice",
+      "question": "그림의 bi-encoder와 cross-encoder를 비교한 설명 중 옳지 '않은' 것은?",
+      "image": "images/search3/bi-vs-cross-encoder.png",
+      "imageAlt": "위쪽 Bi-encoder는 Query와 Document 탑이 따로 쌓여 맨 위에서만 만나고, 아래쪽 Cross-encoder는 Query와 Document 토큰이 모든 층에서 서로 촘촘히 연결되어 있는 그림",
+      "choices": [
+        "Cross-encoder는 쿼리와 문서 토큰 사이에 attention을 계산하므로 관련도를 더 정확하게 모델링한다",
+        "Cross-encoder는 특정 쿼리에서 문서의 어떤 단어가 중요한지 세밀한 상호작용을 포착한다",
+        "Cross-encoder도 bi-encoder처럼 문서 표현을 미리 계산해 인덱스에 저장해 두고 빠르게 검색할 수 있다",
+        "Cross-encoder는 전체 cross-attention 계산이 무거워 수백만 개 문서를 점수 매기기에는 비현실적이다"
+      ],
+      "answer": 2,
+      "explanation": "Cross-encoder는 추론 시점에 쿼리-문서 쌍 전체를 처리해야 하므로 pre-indexing이 불가능하다. 그래서 대규모 검색에는 확장되지 않는다."
+    },
+    {
+      "id": 32,
+      "type": "choice",
+      "question": "그림의 multi-stage ranking pipeline에서 각 단계에 주로 쓰는 모델을 순서대로 바르게 짝지은 것은?",
+      "image": "images/search3/multi-stage-pipeline.png",
+      "imageAlt": "Query와 Document corpus → Candidate generation → (Thousands) → First-stage retrieval → (Hundreds) → Reranking → (Tens) → User interface 순서의 파이프라인. 단계가 진행될수록 후보 수가 줄어듦",
+      "choices": [
+        "Cross-encoder → Bi-encoder → BM25",
+        "BM25 → Bi-encoder → Cross-encoder/LLM",
+        "Bi-encoder → BM25 → Cross-encoder",
+        "LLM → Cross-encoder → BM25"
+      ],
+      "answer": 1,
+      "explanation": "후보가 많은 앞 단계에는 빠른 모델(BM25), 후보가 줄어든 뒤에는 점점 강력하지만 비싼 모델(bi-encoder → cross-encoder, LLM)을 쓴다. 후보 수는 수천 → 수백 → 수십으로 줄어든다."
+    },
+    {
+      "id": 33,
+      "type": "choice",
+      "question": "Late interaction에 대한 설명으로 옳은 것은?",
+      "choices": [
+        "쿼리와 문서를 하나의 시퀀스로 이어 붙여 함께 인코딩한다",
+        "쿼리와 문서를 독립적으로 인코딩하고, 상호작용은 마지막에 토큰 수준 유사도(MaxSim의 합)로만 계산한다",
+        "문서 전체를 벡터 하나로 압축해 저장한다",
+        "인코딩하는 동안 쿼리 토큰과 문서 토큰이 서로 attention한다"
+      ],
+      "answer": 1,
+      "explanation": "독립 인코딩(효율, 사전 인덱싱)과 세밀한 쿼리-문서 상호작용(성능)이라는 두 가지 바라는 성질을 함께 얻으려는 방식이다. 1·4번은 cross-encoder, 3번은 bi-encoder 설명이다."
+    },
+    {
+      "id": 34,
+      "type": "choice",
+      "question": "그림은 쿼리 'when did the transformers cartoon series come out?'에 대한 late interaction의 매칭 예시다. 이 그림이 보여 주는 것은?",
+      "image": "images/search3/late-interaction-matching.png",
+      "imageAlt": "네 줄 각각에서 쿼리 단어 하나(when, transformers, cartoon, come out)와 문서 단어 하나(on, Transformers, animated, released)가 빨간 밑줄로 짝지어진 그림",
+      "choices": [
+        "문서 전체의 평균 벡터 하나와 쿼리 벡터 하나를 비교한다",
+        "각 쿼리 단어가 의미적으로 가장 강하게 일치하는 문서 단어와 짝지어지고(cartoon ↔ animated 등), 이 최고 일치 점수들의 합이 최종 점수가 된다",
+        "쿼리 단어와 철자가 완전히 같은 문서 단어만 매칭된다",
+        "문서의 첫 번째 토큰만 사용해 점수를 계산한다"
+      ],
+      "answer": 1,
+      "explanation": "cartoon ↔ animated, come out ↔ released처럼 철자가 달라도 의미가 가까운 토큰끼리 매칭된다. 이것이 세밀한 쿼리-문서 상호작용이다."
+    },
+    {
+      "id": 35,
+      "type": "choice",
+      "question": "그림처럼 late interaction이 문서를 오프라인으로 인덱싱할 때의 특징으로 옳지 '않은' 것은?",
+      "image": "images/search3/late-interaction-indexing.png",
+      "imageAlt": "Query Encoder f_Q와 Document Encoder f_D가 따로 있고, Document 쪽은 'Offline Indexing' 박스 안에 토큰 벡터 여러 개가 저장됨. 위쪽에서 MaxSim들이 Σ로 합쳐져 score가 됨",
+      "choices": [
+        "문서 표현을 쿼리와 독립적으로 미리 계산해 둘 수 있다",
+        "문서의 모든 토큰 임베딩을 저장해야 하므로 저장 공간이 훨씬 크다",
+        "ANN을 쓰려면 문서 수준이 아니라 토큰 수준 벡터에서 동작해야 한다",
+        "문서당 벡터 하나만 저장하므로 후보 생성이 bi-encoder보다 빠르다"
+      ],
+      "answer": 3,
+      "explanation": "Late interaction은 문서당 여러 토큰 벡터를 저장하므로, 후보 생성은 bi-encoder보다 여전히 느리다."
+    },
+    {
+      "id": 36,
+      "type": "choice",
+      "question": "다른 코퍼스에서 학습한 retriever를 목표 코퍼스에 미세조정 없이 바로 적용한 실험(BEIR) 결과에 대한 설명으로 옳은 것은?",
+      "choices": [
+        "Bi-encoder가 가장 잘 일반화되었고 BM25는 가장 약했다",
+        "BM25는 여전히 강한 베이스라인이고, cross-encoder와 late interaction은 토큰 수준 상호작용 덕분에 더 잘 일반화되며, bi-encoder는 일반화가 약했다",
+        "모든 방법의 성능이 같았다",
+        "Late interaction은 미세조정 없이는 전혀 동작하지 않았다"
+      ],
+      "answer": 1,
+      "explanation": "Bi-encoder처럼 순수한 표현 유사도에만 의존하는 방식은 과제별 미세조정 없이 고전하는 경우가 많다. 미세조정한 경우에는 late interaction이 bi-encoder와 cross-encoder 사이에서 좋은 균형을 보였다."
+    },
+    {
+      "id": 37,
+      "type": "choice",
+      "question": "Aspect 주석을 문서와 쿼리 모두에 입력으로 덧붙이는 naive 방법을 쿼리 쪽에 적용하기 어려운 이유는?",
+      "choices": [
+        "쿼리는 너무 길어서 입력 길이 제한을 넘기 때문이다",
+        "쿼리는 서빙 시점에 도착하므로 미리 주석을 달 수 없고, 그때그때 도구나 LLM으로 주석을 달면 느려서 검색 효율이 떨어지기 때문이다",
+        "쿼리에는 aspect 정보가 전혀 담길 수 없기 때문이다",
+        "문서와 쿼리는 서로 다른 모델로만 인코딩할 수 있기 때문이다"
+      ],
+      "answer": 1,
+      "explanation": "이 문제를 해결하기 위해, retriever가 텍스트만 보고도 aspect를 구분하도록 분류 과제를 함께 학습(multi-task learning)한다."
+    },
+    {
+      "id": 38,
+      "type": "choice",
+      "question": "그림처럼 aspect 분류를 함께 학습한 retriever가 테스트 시점에 주는 두 가지 이점을 바르게 고른 것은?",
+      "image": "images/search3/aspect-multitask.png",
+      "imageAlt": "Query(training)와 Document가 각각 Retriever를 거쳐 Learning to rank loss로 연결되고, 문서 쪽 벡터는 Category/Brand/Color classifier로 가서 sneakers, adidas, black을 맞히는 Cross-entropy loss로 연결됨. 전체 손실 L_rank + λ Σ L_CE",
+      "choices": [
+        "(1) 쿼리마다 사람이 aspect를 직접 입력할 수 있다 (2) 문서를 매번 다시 인코딩한다",
+        "(1) 어떤 텍스트든 retriever가 해당 aspect 정보를 스스로 추출해 표현에 담는다 (2) 문서 표현을 미리 계산해 ANN index에 저장할 수 있다",
+        "(1) 쿼리와 문서를 하나의 시퀀스로 함께 인코딩한다 (2) 토큰 벡터를 모두 저장한다",
+        "(1) BM25가 더 이상 필요 없다 (2) 학습 데이터가 필요 없다"
+      ],
+      "answer": 1,
+      "explanation": "예: 쿼리 'dark running shoes with a three-stripes pattern'에서도 retriever가 sneakers, adidas, black을 알아챈다. 그러면서도 bi-encoder 구조라서 효율(사전 인덱싱)을 유지한다."
+    },
+    {
+      "id": 39,
+      "type": "essay",
+      "question": "Bi-encoder, cross-encoder, late interaction을 인코딩 방식, 쿼리-문서 상호작용, 효율(사전 인덱싱과 비용), 성능 관점에서 비교하시오.",
+      "answer": "Bi-encoder는 쿼리와 문서를 독립적으로 각각 벡터 하나로 인코딩한다. 문서 벡터를 미리 계산해 ANN index에 저장할 수 있어 빠르고 효율적이지만, 쿼리에 따라 문서의 다른 부분에 주목하는 상호작용이 없어 성능에 한계가 있다. Cross-encoder는 [CLS] 쿼리 [SEP] 문서 [SEP]를 함께 인코딩해 모든 토큰이 서로 attention하므로 가장 정확하지만, 사전 인덱싱이 불가능하고 계산이 무거워 대규모 검색에는 쓸 수 없어 주로 reranking에 쓴다. Late interaction은 쿼리와 문서를 독립적으로 토큰 벡터 시퀀스로 인코딩한 뒤, 마지막에 각 쿼리 토큰의 MaxSim을 합해 토큰 수준 매칭을 한다. 사전 계산이 가능하면서 강한 성능을 내는 중간 지점이지만, 모든 토큰 벡터를 저장해야 해서 저장 공간이 크고 후보 생성이 bi-encoder보다 느리다.",
+      "keywords": [
+        "독립 인코딩",
+        "결합(joint) 인코딩",
+        "토큰 수준 매칭(MaxSim)",
+        "사전 인덱싱",
+        "효율 vs 성능",
+        "저장 공간"
+      ],
+      "explanation": "성능: cross-encoder > late interaction > bi-encoder. 효율: bi-encoder > late interaction > cross-encoder."
+    },
+    {
+      "id": 40,
+      "type": "essay",
+      "question": "사용자 관심 aspect를 bi-encoder에 주입하는 방법으로, naive한 입력 추가 방식의 한계와 이를 해결하는 aspect 분류 multi-task learning을 설명하시오.",
+      "answer": "Naive 방식은 문서 텍스트에 category, brand, color 같은 aspect 주석을 추가 입력 문맥으로 덧붙여 dense vector가 사용자 관심 신호를 담게 한다. 하지만 쿼리는 서빙 시점에 도착하므로 미리 주석을 달 수 없고, 그때그때 도구나 LLM으로 주석을 달면 느려서 효율이 떨어진다. 그래서 처음 보는 텍스트에 aspect 값을 할당하는 분류 과제를 retriever와 함께 학습한다. retriever는 learning-to-rank 손실로 쿼리-문서 관련도를, aspect별 분류기의 cross-entropy 손실로 aspect 값을 구분하도록 학습한다(L_rank + λ Σ L_CE). 그러면 테스트 시점에 주석이 없는 쿼리에서도 retriever가 aspect 정보를 스스로 추출하고, 문서 표현은 여전히 미리 계산해 ANN index에 저장할 수 있다.",
+      "keywords": [
+        "추가 입력 문맥",
+        "서빙 시점 쿼리",
+        "분류(classification)",
+        "multi-task learning",
+        "learning to rank + cross-entropy",
+        "사전 인덱싱 유지"
+      ],
+      "explanation": "Bi-encoder는 효율적이지만 표현력이 부족하고 late interaction은 표현력이 좋지만 인덱싱 비용이 크다. aspect 주입은 bi-encoder의 효율을 유지하면서 표현력을 보강하는 방법이다."
+    }
+  ]
+}
