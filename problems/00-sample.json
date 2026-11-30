@@ -1,0 +1,33 @@
+{
+  "title": "샘플 문제지 (형식 예시)",
+  "description": "사이트 동작과 JSON 형식을 확인하기 위한 예시 문제지입니다. 실제 문제지를 추가한 뒤 지워도 됩니다.",
+  "questions": [
+    {
+      "id": 1,
+      "type": "short",
+      "question": "그림의 스택에서 pop()을 한 번 호출했을 때 꺼내지는 원소는?",
+      "image": "images/sample/stack.svg",
+      "imageAlt": "A, B, C 순서로 push되어 C가 top에 있는 스택 그림",
+      "answer": ["C"],
+      "explanation": "스택은 LIFO(후입선출) 구조이므로 마지막에 push한 C가 먼저 나온다."
+    },
+    {
+      "id": 2,
+      "type": "choice",
+      "question": "스택의 동작 방식을 나타내는 용어는?",
+      "choices": ["FIFO", "LIFO", "LRU", "Round Robin"],
+      "answer": 1,
+      "explanation": "answer는 정답 선지의 인덱스(0부터)이다. LIFO = Last In, First Out."
+    },
+    {
+      "id": 3,
+      "type": "essay",
+      "question": "스택과 큐의 차이를 설명하시오.",
+      "answer": "스택은 마지막에 넣은 데이터가 먼저 나오는 LIFO 구조이고, 큐는 먼저 넣은 데이터가 먼저 나오는 FIFO 구조이다.",
+      "keywords": ["LIFO", "FIFO"],
+      "explanation": "서술형은 모범 답안을 보고 직접 채점한다.",
+      "explanationImage": "images/sample/stack.svg",
+      "explanationImageAlt": "스택 그림"
+    }
+  ]
+}

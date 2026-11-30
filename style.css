@@ -1,0 +1,559 @@
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --text: #1c1f24;
+  --muted: #6b7280;
+  --border: #dfe2e7;
+  --primary: #2563eb;
+  --primary-text: #ffffff;
+  --correct: #15803d;
+  --correct-bg: #e8f6ec;
+  --wrong: #c2410c;
+  --wrong-bg: #fdeee6;
+  --pending: #a16207;
+  --pending-bg: #fdf6dc;
+  --short: #2563eb;
+  --choice: #7c3aed;
+  --essay: #0f766e;
+  --radius: 12px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317;
+    --surface: #1a1d23;
+    --text: #e6e8eb;
+    --muted: #9aa1ab;
+    --border: #2c3139;
+    --primary: #4f86f7;
+    --correct: #4ade80;
+    --correct-bg: #15291d;
+    --wrong: #fb923c;
+    --wrong-bg: #2e1d14;
+    --pending: #facc15;
+    --pending-bg: #2b2611;
+    --short: #6ea0ff;
+    --choice: #a78bfa;
+    --essay: #2dd4bf;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Segoe UI",
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* iOS Safari는 font-size가 16px 미만인 입력 요소에 포커스하면 화면을 확대한다. */
+input,
+textarea,
+select,
+button {
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.container {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px 64px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.title {
+  font-size: 20px;
+  margin: 0;
+}
+
+.select-wrap {
+  flex: 1 1 240px;
+  max-width: 100%;
+}
+
+.select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ---------- card ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.setup h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+
+.stats {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0 0 20px;
+}
+
+.field {
+  border: 0;
+  padding: 0;
+  margin: 0 0 20px;
+}
+
+.field legend {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.segmented label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.segmented label.is-active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.btn-ghost {
+  border-color: var(--border);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-sm {
+  padding: 8px 14px;
+}
+
+.btn-correct {
+  background: var(--correct);
+  color: #fff;
+}
+
+.btn-wrong {
+  background: var(--wrong);
+  color: #fff;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- progress ---------- */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress.sticky {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  padding: 8px 0;
+}
+
+.bar {
+  flex: 1;
+  height: 6px;
+  background: var(--border);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.bar > div {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.2s;
+}
+
+/* ---------- question ---------- */
+.question.is-correct {
+  border-color: var(--correct);
+}
+
+.question.is-wrong {
+  border-color: var(--wrong);
+}
+
+.question.is-pending {
+  border-color: var(--pending);
+}
+
+.q-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.q-num {
+  font-weight: 800;
+}
+
+.badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid currentColor;
+}
+
+.badge-short {
+  color: var(--short);
+}
+
+.badge-choice {
+  color: var(--choice);
+}
+
+.badge-essay {
+  color: var(--essay);
+}
+
+.mark {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 99px;
+}
+
+.mark-correct {
+  color: var(--correct);
+  background: var(--correct-bg);
+}
+
+.mark-wrong {
+  color: var(--wrong);
+  background: var(--wrong-bg);
+}
+
+.mark-pending {
+  color: var(--pending);
+  background: var(--pending-bg);
+}
+
+.q-text {
+  margin: 0 0 14px;
+  font-size: 17px;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 문제 이미지: 다크 모드에서도 그림이 보이도록 흰 배경 위에 표시 */
+.q-figure {
+  margin: 0 0 14px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.q-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 16px;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.input:disabled,
+.input:read-only {
+  opacity: 0.85;
+}
+
+.textarea {
+  font-family: inherit;
+  resize: vertical;
+  min-height: 120px;
+}
+
+.choices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice-num {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.choice.is-selected {
+  border-color: var(--primary);
+}
+
+.choice.is-selected .choice-num {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.choice.is-answer {
+  border-color: var(--correct);
+  background: var(--correct-bg);
+}
+
+.choice.is-wrong-pick {
+  border-color: var(--wrong);
+  background: var(--wrong-bg);
+}
+
+.reveal {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+  font-size: 15px;
+}
+
+.reveal p {
+  margin: 0 0 8px;
+}
+
+.model-answer {
+  white-space: pre-wrap;
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 8px;
+}
+
+.keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.keyword {
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.explanation {
+  color: var(--muted);
+}
+
+.self-mark {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: var(--pending-bg);
+}
+
+/* ---------- result ---------- */
+.score {
+  text-align: center;
+}
+
+.score-num {
+  font-size: 44px;
+  font-weight: 800;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-num span {
+  font-size: 22px;
+  color: var(--muted);
+}
+
+.score-pct {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.notice {
+  color: var(--pending);
+  font-size: 14px;
+}
+
+.score .actions {
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .segmented {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    padding: 16px;
+  }
+  .actions .btn {
+    flex: 1;
+  }
+}
+
+.error {
+  color: var(--wrong);
+  white-space: pre-wrap;
+}
+
+.hidden {
+  display: none !important;
+}
