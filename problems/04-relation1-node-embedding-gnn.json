@@ -1,0 +1,372 @@
+{
+  "title": "12. Leveraging relation: Node embedding & GNNs 1",
+  "description": "관계(그래프)를 활용하는 이유, 인접 행렬, encoder와 similarity function, random walk 기반 노드 임베딩(skip-gram, negative sampling), permutation equivariance, 그래프 위 정보 전파(label/feature propagation), GCN(이웃 평균·변환, 층 수와 hop, 파라미터 공유, 행렬 형태)의 개념 위주 문제. (AAI114 Text Mining 강의자료 기준)",
+  "questions": [
+    {
+      "id": 1,
+      "type": "short",
+      "question": "그래프 G = (V, A)에서 두 노드 i와 j가 연결되어 있으면 a_ij = 1, 아니면 0인 행렬 A를 무엇이라 하는가?",
+      "answer": ["인접 행렬", "인접행렬", "Adjacency matrix", "Adjacency"],
+      "explanation": "V는 노드 집합, A는 인접 행렬이다. 처음에는 노드 특징 같은 추가 정보 없이 연결 구조만 사용한다."
+    },
+    {
+      "id": 2,
+      "type": "short",
+      "question": "그림의 세 그래프는 모두 무방향(undirected) 그래프이고 아래는 각각의 인접 행렬이다. 무방향 그래프의 인접 행렬 A는 항상 어떤 성질(A = Aᵀ)을 갖는가?",
+      "image": "images/relation1/adjacency-matrix.png",
+      "imageAlt": "노드 1~4로 이루어진 세 가지 무방향 그래프(별 모양, 사각형, 완전 그래프)와 각각의 4×4 인접 행렬",
+      "answer": ["대칭", "대칭행렬", "symmetric", "symmetric matrix", "대칭성"],
+      "explanation": "i와 j가 연결되면 j와 i도 연결된 것이므로 a_ij = a_ji, 즉 A는 대칭 행렬이다."
+    },
+    {
+      "id": 3,
+      "type": "short",
+      "question": "노드 표현 학습의 두 핵심 요소 중, 각 노드를 저차원 벡터로 매핑하는 ENC(v) = z_v를 무엇이라 하는가? (영어로)",
+      "answer": ["Encoder", "인코더", "ENC", "encoding function"],
+      "explanation": "두 핵심 요소는 (1) Encoder: 노드 → d차원 벡터, (2) Similarity function: 벡터 공간의 관계가 원래 그래프의 관계에 어떻게 대응하는지 정의한다."
+    },
+    {
+      "id": 4,
+      "type": "short",
+      "question": "가장 단순한 노드 encoder는 skip-gram처럼 각 노드에 고유한 임베딩 벡터를 하나씩 배정하고 무작위로 초기화한 뒤 학습하는 방식이다. 이 방식을 무엇이라 하는가? (영어로)",
+      "answer": ["Embedding table lookup", "Embedding lookup", "Embedding table", "Lookup table", "임베딩테이블", "임베딩테이블조회", "임베딩룩업", "테이블룩업"],
+      "explanation": "노드 수 × 임베딩 차원 크기의 임베딩 테이블에서 해당 노드의 행을 꺼내 쓴다."
+    },
+    {
+      "id": 5,
+      "type": "short",
+      "question": "노드 임베딩의 목표는 similarity(u, v) ≈ z_vᵀ z_u이다. 이때 임베딩 공간에서 두 노드 벡터의 유사도로 쓰는 연산은?",
+      "answer": ["내적", "Inner product", "Dot product", "innerproduct", "dotproduct"],
+      "explanation": "원래 그래프에서 비슷한 노드일수록 임베딩의 내적이 커지도록 학습한다."
+    },
+    {
+      "id": 6,
+      "type": "short",
+      "question": "시작 노드에서 이웃 하나를 무작위로 골라 이동하고, 거기서 다시 이웃 하나를 무작위로 골라 이동하는 과정을 반복해 얻은 노드 시퀀스를 무엇이라 하는가? (영어로)",
+      "answer": ["Random walk", "Randomwalk", "랜덤워크", "무작위보행", "임의보행"],
+      "explanation": "예: A B E G H I H G J. 한 노드를 여러 번 방문할 수도 있다."
+    },
+    {
+      "id": 7,
+      "type": "short",
+      "question": "Random walk 노드 임베딩의 핵심 아이디어는, random walk를 노드 집합을 어휘로 하는 '인공 언어'의 무엇으로 취급하는 것인가?",
+      "answer": ["문장", "Sentence", "Sentences", "문장들"],
+      "explanation": "random walk를 문장처럼 보면 Word2Vec의 skip-gram 학습을 그대로 그래프에 적용할 수 있다."
+    },
+    {
+      "id": 8,
+      "type": "short",
+      "question": "random walk를 문장으로 보는 '인공 언어'에서 어휘(vocabulary)에 해당하는 것은?",
+      "answer": ["노드 집합", "노드집합", "노드", "nodes", "node set", "set of nodes", "정점집합", "V"],
+      "explanation": "단어 대신 노드, 문장 대신 random walk, 단어 동시 등장 대신 노드 동시 등장을 사용한다."
+    },
+    {
+      "id": 9,
+      "type": "short",
+      "question": "그래프에서 간선(edge) 하나를 따라 한 단계 이동하는 것을 가리키는 용어는? (영어로)",
+      "answer": ["hop", "hops", "홉"],
+      "explanation": "multi-hop 구조란 여러 간선을 거쳐야 닿는 먼 이웃까지의 구조를 말한다."
+    },
+    {
+      "id": 10,
+      "type": "short",
+      "question": "Random walk 노드 임베딩의 하이퍼파라미터 두 가지는 walk의 길이(walk length)와 무엇인가?",
+      "answer": ["노드당 walk 수", "노드당walk수", "노드당워크수", "노드당random walk 수", "number of walks per node", "walks per node", "walk 수", "walk수", "워크수", "노드당횟수"],
+      "explanation": "각 노드에서 몇 번 walk를 시작할지(number of walks per node)와 각 walk의 길이를 정해야 한다."
+    },
+    {
+      "id": 11,
+      "type": "short",
+      "question": "Random walk 임베딩 학습에서는 Word2Vec처럼 각 노드에 벡터를 두 개 할당한다. 하나는 중심(center) 역할 벡터이고 다른 하나는 무슨 역할 벡터인가? (영어로)",
+      "answer": ["Context", "context node embedding", "context embedding", "context vector", "문맥", "주변", "컨텍스트"],
+      "explanation": "log p(c | w) ∝ v_c · v_w. 중심 노드 w의 center 벡터와 문맥 노드 c의 context 벡터의 내적을 사용한다."
+    },
+    {
+      "id": 12,
+      "type": "short",
+      "question": "softmax의 분모가 전체 노드 집합에 대한 합이라 계산 비용이 너무 크기 때문에, 몇 개의 negative 노드만 뽑아서 업데이트에 사용하는 기법은? (영어로)",
+      "answer": ["Negative sampling", "Negativesampling", "네거티브샘플링", "음성샘플링", "부정샘플링"],
+      "explanation": "진짜로 함께 등장한 쌍(positive)의 확률은 높이고, 무작위로 뽑은 잡음 쌍(negative)의 확률은 낮춘다."
+    },
+    {
+      "id": 13,
+      "type": "short",
+      "question": "Negative sampling에서는 목표를 '(w, c)가 진짜 쌍인가?'라는 이진 분류로 바꾼다. 이때 진짜 쌍일 확률 p(True | c, w)를 구하는 함수는?",
+      "answer": ["Sigmoid", "시그모이드", "σ", "sigmoid function", "logistic", "로지스틱"],
+      "explanation": "p(True | c, w) = σ(v_c · v_w), p(False | c, w) = 1 − σ(v_c · v_w) = σ(−v_c · v_w)."
+    },
+    {
+      "id": 14,
+      "type": "short",
+      "question": "Negative sampling에서 positive 쌍 하나당 무작위로 뽑는 negative 노드의 개수는 보통 몇 개 정도인가? (범위로)",
+      "answer": ["5-10", "5~10", "5–10", "5에서10", "5~10개", "5-10개", "5to10"],
+      "explanation": "전체 노드 수 |V|보다 훨씬 작은 5~10개 정도만 샘플링한다."
+    },
+    {
+      "id": 15,
+      "type": "short",
+      "question": "θ를 무작위로 초기화한 뒤, 수렴할 때까지 θ ← θ − η∇_θ L(θ)를 반복해 손실을 최소화하는 최적화 방법은?",
+      "answer": ["경사하강법", "Gradient descent", "경사 하강법", "GD", "gradientdescent", "SGD"],
+      "explanation": "기울기 ∇_θ L(θ)은 손실을 가장 크게 증가시키는 방향이므로, 그 반대 방향으로 조금씩 이동한다."
+    },
+    {
+      "id": 16,
+      "type": "short",
+      "question": "θ ← θ − η∇_θ L(θ)에서 한 번에 얼마나 이동할지 정하는 하이퍼파라미터 η를 무엇이라 하는가?",
+      "answer": ["학습률", "Learning rate", "step size", "스텝사이즈", "lr"],
+      "explanation": "θ는 학습 파라미터(모델 파라미터)이고, η(step size, learning rate)는 사람이 정하는 하이퍼파라미터다."
+    },
+    {
+      "id": 17,
+      "type": "short",
+      "question": "Random walk 기반 노드 임베딩의 한계로, 상품 설명 텍스트나 카테고리처럼 노드와 엣지가 가진 무엇을 활용하지 못하는가?",
+      "answer": ["특징", "특성", "feature", "features", "노드특징", "노드특성", "node features", "속성", "피처"],
+      "explanation": "random walk 임베딩은 연결 구조만 사용한다. 그래서 그래프 구조를 바탕으로 특징에 다층 변환을 적용하는 GNN으로 넘어간다."
+    },
+    {
+      "id": 18,
+      "type": "short",
+      "question": "딥러닝을 그래프 구조 데이터로 확장한 모델로, 각 노드가 이웃의 정보를 신경망으로 모아(aggregate) 임베딩을 만드는 것을 무엇이라 하는가? (약어로)",
+      "answer": ["GNN", "GNNs", "Graph Neural Network", "Graph Neural Networks", "그래프신경망"],
+      "explanation": "GNN은 순서에 영향받지 않는(permutation equivariant/invariant) 함수들로 구성된다."
+    },
+    {
+      "id": 19,
+      "type": "short",
+      "question": "노드를 벡터로 매핑하는 함수 f가 있을 때, 인접 행렬의 노드 순서를 어떻게 바꾸든 그래프에서 같은 위치의 노드에 대한 출력 벡터가 변하지 않는 성질을 무엇이라 하는가? (영어로)",
+      "answer": ["Permutation equivariance", "Permutation equivariant", "Permutation-equivariant", "순열등변성", "순열동변성", "치환등변성"],
+      "explanation": "그래프에는 정해진 노드 순서가 없으므로, 모델은 노드 순서와 무관하게 같은 노드에 같은 출력을 내야 한다."
+    },
+    {
+      "id": 20,
+      "type": "short",
+      "question": "인접 행렬의 노드 순서가 임의적인 이유는, 그래프에 정해진 표준 순서가 없기 때문이다. 이런 '표준 순서'를 영어로 무슨 ordering이라 하는가?",
+      "answer": ["Canonical", "Canonical ordering", "canonical order", "정규순서", "표준순서"],
+      "explanation": "Graphs do not have a canonical ordering. 문장(단어 순서)이나 이미지(픽셀 위치)와 다른 점이다."
+    },
+    {
+      "id": 21,
+      "type": "short",
+      "question": "노드 분류에서 일부 노드에만 레이블이 있고 나머지는 레이블이 없는 상태로 학습하는 설정을 무엇이라 하는가? (영어로)",
+      "answer": ["Semi-supervised learning", "Semi-supervised", "Semisupervised learning", "Semi supervised learning", "준지도학습", "반지도학습"],
+      "explanation": "일반적인 준지도 학습 설정이지만, 여기서는 노드(개체) 사이의 관계(그래프)도 알고 있다는 점이 다르다."
+    },
+    {
+      "id": 22,
+      "type": "short",
+      "question": "그림은 레이블 전파의 Iteration #0이다(초록: class 0, 빨강: class 1, 회색: 레이블 없음). 각 노드 값을 '자기 자신을 포함한 이웃들의 평균'으로 한 번 업데이트하면, 노드 5의 값은? (a, b) 형태로",
+      "image": "images/relation1/label-propagation-iter0.png",
+      "imageAlt": "노드 1~9의 그래프. 노드 7과 6은 (1.0, 0.0), 노드 1과 2는 (0.0, 1.0), 나머지 회색 노드는 (0.0, 0.0). 노드 5는 노드 7, 6, 4와 연결되어 있음",
+      "answer": ["(0.5, 0.0)", "(0.5,0)", "(0.5, 0)", "0.5,0.0", "0.5,0", "(.5,0)"],
+      "explanation": "노드 5 자신 (0, 0)과 이웃 노드 7 (1, 0), 노드 6 (1, 0), 노드 4 (0, 0)의 평균: ((0,0)+(1,0)+(1,0)+(0,0)) / 4 = (0.5, 0.0).",
+      "explanationImage": "images/relation1/label-propagation-iter1.png",
+      "explanationImageAlt": "Iteration #1 결과. 노드 5가 (0.5, 0.0), 노드 8이 (0.67, 0.0), 노드 4가 (0.2, 0.2), 노드 3이 (0, 0.5)가 됨"
+    },
+    {
+      "id": 23,
+      "type": "short",
+      "question": "레이블 전파가 수렴하면, 전파된 레이블을 레이블 없는 노드의 무엇으로 사용해 분류기를 학습할 수 있는가? (영어로)",
+      "answer": ["Pseudo-label", "Pseudo-labels", "Pseudo label", "Pseudolabel", "의사레이블", "가짜레이블", "수도레이블"],
+      "explanation": "그래프 위로 정보를 전파하면 각 개체를 관계의 맥락 속에서 더 잘 이해할 수 있다."
+    },
+    {
+      "id": 24,
+      "type": "short",
+      "question": "그림처럼 2층(two-layer) GNN에서 타깃 노드 A는 최대 몇 hop 떨어진 이웃까지의 정보를 모을 수 있는가?",
+      "image": "images/relation1/two-layer-gnn.png",
+      "imageAlt": "왼쪽에 TARGET NODE A가 있는 그래프(A, B, C, D, E, F), 오른쪽에 A가 이웃 B, C, D의 신경망 출력을 모으고, B, C, D는 다시 각자의 이웃 정보를 신경망으로 모으는 두 단계 트리 구조",
+      "answer": ["2", "2hop", "2-hop", "2홉", "2개", "두"],
+      "explanation": "K층 GNN의 Layer-K 임베딩은 최대 K hop 떨어진 노드의 정보를 담는다. GNN의 층 수가 곧 이웃을 모으는 깊이(hop)다."
+    },
+    {
+      "id": 25,
+      "type": "short",
+      "question": "GNN에서 노드 u의 Layer-0 임베딩 h_u⁽⁰⁾은 무엇으로 두는가?",
+      "answer": ["입력 특징", "입력특징", "x_u", "xu", "노드특징", "입력특성", "input feature", "node feature", "input features", "feature"],
+      "explanation": "h_v⁽⁰⁾ = x_v. 입력 노드 특징 X에는 텍스트, 이미지, 속성 등이 들어갈 수 있다."
+    },
+    {
+      "id": 26,
+      "type": "short",
+      "question": "GCN은 각 층에서 이웃 노드들의 이전 층 임베딩을 어떤 방식으로 모은 뒤 신경망을 적용하는가?",
+      "answer": ["평균", "평균내기", "average", "mean", "averaging", "평균합"],
+      "explanation": "(1/|N(v)|) Σ_{u∈N(v)} h_u⁽ᵏ⁻¹⁾로 이웃 임베딩의 평균을 구한다."
+    },
+    {
+      "id": 27,
+      "type": "short",
+      "question": "GCN 층 h_v⁽ᵏ⁾ = σ(W_k · 이웃 평균 + B_k h_v⁽ᵏ⁻¹⁾)에서 σ에 해당하는 활성화 함수로 강의에서 예로 든 것은?",
+      "answer": ["ReLU", "relu", "렐루"],
+      "explanation": "W_k와 B_k는 학습하는 가중치 행렬이다. W_k는 이웃 평균에, B_k는 자기 자신의 이전 층 임베딩에 적용된다."
+    },
+    {
+      "id": 28,
+      "type": "short",
+      "question": "GCN의 행렬 형태에서 Ã = D⁻¹A이다. 대각 원소 D_vv = |N(v)|(노드 v의 이웃 수)인 대각 행렬 D를 무엇이라 하는가?",
+      "answer": ["차수 행렬", "차수행렬", "Degree matrix", "Degree", "diagonal degree matrix", "대각차수행렬"],
+      "explanation": "D⁻¹은 대각 원소가 1/|N(v)|인 대각 행렬이므로, D⁻¹AH는 각 노드에 대해 이웃 임베딩의 평균을 계산한다."
+    },
+    {
+      "id": 29,
+      "type": "choice",
+      "question": "그림과 같은 random walk를 노드 임베딩 학습에 쓰는 이유로 옳은 것은?",
+      "image": "images/relation1/random-walk.png",
+      "imageAlt": "노드 A~N으로 이루어진 그래프 위를 사람 아이콘이 A → B → E → G → H → I → H → G → J 순서로 점선 화살표 1~8을 따라 이동하는 그림",
+      "choices": [
+        "random walk는 그래프에서 바로 연결된 이웃 관계만 반영한다",
+        "인접한 노드는 같은 walk에 함께 등장하기 쉽고, 멀리 떨어진 노드도 연결 경로가 많으면 함께 등장하기 쉬우므로, 지역(직접 이웃)과 전역(multi-hop) 구조를 모두 담는다",
+        "random walk는 노드 특징(텍스트 등)을 직접 사용한다",
+        "random walk는 그래프의 모든 경로를 빠짐없이 나열한다"
+      ],
+      "answer": 1,
+      "explanation": "similarity(u, v)를 'u와 v가 random walk에서 함께 등장할 확률'로 정의하면 skip-gram 학습을 적용할 수 있다."
+    },
+    {
+      "id": 30,
+      "type": "choice",
+      "question": "그림은 전체 노드에 대한 softmax 대신 negative sampling을 쓰는 모습이다. 두 방식의 관점 차이로 옳은 것은?",
+      "image": "images/relation1/negative-sampling.png",
+      "imageAlt": "위쪽 손실식에서 log Σ_{c'∈|V|} exp(v_c' · v_w) 부분이 '전체 노드 집합에 대한 합 – 비쌈'으로 표시됨. 아래 왼쪽은 center/context 임베딩 테이블 전체가 업데이트되고, 오른쪽은 negative sampling으로 일부 행만 업데이트됨",
+      "choices": [
+        "softmax는 '이 쌍이 진짜인가 가짜인가'를 묻고, sigmoid는 '가능한 모든 쌍 중 어느 것이 가장 그럴듯한가'를 묻는다",
+        "softmax는 '가능한 모든 쌍 중 어느 것이 가장 그럴듯한가'를 묻고, negative sampling(sigmoid)은 '이 특정 쌍이 진짜인가 가짜인가'를 묻는다",
+        "negative sampling은 positive 쌍을 사용하지 않는다",
+        "negative sampling은 매번 전체 노드의 임베딩을 업데이트한다"
+      ],
+      "answer": 1,
+      "explanation": "negative sampling은 positive 쌍의 확률을 최대화하고, 무작위로 뽑은 소수의 negative 쌍의 확률을 최소화하는 근사 목표다. 업데이트도 뽑힌 노드들에만 일어난다."
+    },
+    {
+      "id": 31,
+      "type": "choice",
+      "question": "그림은 DeepWalk로 학습한 노드 임베딩을 2차원으로 시각화한 것이다. 이 그림에서 알 수 있는 것은?",
+      "image": "images/relation1/deepwalk-visualization.jpg",
+      "imageAlt": "왼쪽은 보라, 초록, 빨강, 하늘색으로 색칠된 노드들이 연결된 입력 그래프, 오른쪽은 같은 색 노드들이 2차원 평면에서 서로 모여 있는 임베딩 시각화",
+      "choices": [
+        "학습된 임베딩은 그래프 구조와 무관하게 무작위로 흩어진다",
+        "원래 그래프에서 가깝거나 연결된 노드는 임베딩 공간에서도 가깝게 위치한다(그래프 구조가 벡터 공간에 보존된다)",
+        "같은 색 노드는 임베딩 공간에서 가장 멀리 떨어진다",
+        "임베딩은 노드의 텍스트 특징만으로 만들어졌다"
+      ],
+      "answer": 1,
+      "explanation": "Random walk 임베딩은 연결 구조만으로 학습했는데도 커뮤니티(색) 구조가 임베딩 공간에 그대로 나타난다."
+    },
+    {
+      "id": 32,
+      "type": "choice",
+      "question": "그림처럼 인접 행렬과 노드 특징을 이어 붙여 일반 신경망(MLP)에 그대로 넣는 naive한 방법의 문제점을 모두 고른 것은?",
+      "image": "images/relation1/naive-graph-mlp.jpg",
+      "imageAlt": "노드 A~E 그래프의 인접 행렬 옆에 특징(Feat) 열을 붙인 행렬이 여러 층의 완전연결 신경망에 입력되는 그림",
+      "choices": [
+        "학습 속도가 너무 빠르다",
+        "입력 크기가 고정되어 노드 수가 다른 그래프에 적용할 수 없고, 노드 순서를 바꾸면 같은 그래프인데도 예측이 달라진다(permutation sensitivity)",
+        "노드 특징을 전혀 사용하지 않는다",
+        "인접 행렬을 사용하지 않는다"
+      ],
+      "answer": 1,
+      "explanation": "Fixed input size와 permutation sensitivity가 핵심 문제다. 그래서 그래프 전용 모델이 필요하다."
+    },
+    {
+      "id": 33,
+      "type": "choice",
+      "question": "그림은 같은 그래프를 노드 이름(A~F)만 바꿔 두 가지 순서로 나타낸 것이다. 이 그림에 대한 설명으로 옳은 것은?",
+      "image": "images/relation1/permutation.png",
+      "imageAlt": "Order 1과 Order 2 그래프는 모양이 같지만 노드 알파벳 이름이 다르고, 각각의 노드 특징 X와 인접 행렬 A의 행·열 순서도 다름",
+      "choices": [
+        "두 순서는 서로 다른 그래프이므로 모델 출력이 달라야 한다",
+        "인접 행렬의 행·열 순서만 다를 뿐 같은 그래프이므로, Order 1의 노드 A가 Order 2의 노드 E에 대응하면 두 노드에 대한 모델 출력은 같아야 한다",
+        "노드 특징 X는 순서가 바뀌면 의미가 달라진다",
+        "MLP와 CNN은 이런 순서 변화에도 항상 같은 출력을 낸다"
+      ],
+      "answer": 1,
+      "explanation": "그래프에는 정해진 노드 순서가 없으므로 모델은 permutation equivariant해야 한다. MLP, CNN은 입력 순서를 바꾸면 출력이 달라진다."
+    },
+    {
+      "id": 34,
+      "type": "choice",
+      "question": "레이블 전파와 특징 전파에 대한 설명으로 옳지 '않은' 것은?",
+      "choices": [
+        "특징 전파를 몇 번 반복하면 각 노드 특징에 multi-hop 이웃의 정보가 담긴다",
+        "특징 전파 후에는 레이블 있는 노드의 특징에도 레이블 없는 노드의 정보가 들어간다",
+        "레이블 있는 노드만으로 분류기를 학습해도, 전파된 특징을 쓰면 노드 사이의 관계를 통해 레이블 없는 노드로부터 간접적으로 배운다",
+        "'레이블을 전파해 pseudo-label로 학습하는 것'과 '특징을 전파해 레이블 데이터로 학습하는 것'은 개념적으로 완전히 무관한 방법이다"
+      ],
+      "answer": 3,
+      "explanation": "두 방법은 개념적으로 동등하다(WWW'21). 다만 단순 평균에 의존하므로, 딥러닝으로 전파를 더 강력하게 만든 것이 GNN이다."
+    },
+    {
+      "id": 35,
+      "type": "choice",
+      "question": "그림은 2층 GNN에서 타깃 노드 A의 계산 과정을 층별로 펼친 것이다. 이에 대한 설명으로 옳은 것은?",
+      "image": "images/relation1/gnn-layers.png",
+      "imageAlt": "왼쪽 그래프의 TARGET NODE A. 오른쪽에 Layer-0(x_A, x_C, x_A, x_B, x_E, x_F, x_A) → Layer-1(h_B, h_C, h_D) → Layer-2(h_A) 순서로 정보가 모이는 계산 그래프",
+      "choices": [
+        "모든 노드가 똑같은 하나의 계산 그래프를 공유한다",
+        "각 노드는 자기 이웃 구조에 따라 고유한 계산 그래프를 가지며, Layer-0은 입력 특징이고 Layer-2 임베딩 h_A⁽²⁾는 최대 2-hop 이웃의 정보를 담는다",
+        "Layer-2 임베딩은 노드 A 자신의 입력 특징만 사용한다",
+        "층 수는 이웃 정보를 모으는 깊이와 관계없다"
+      ],
+      "answer": 1,
+      "explanation": "Every node defines its own computation graph based on its neighborhood structure. 각 층에서 노드는 임베딩을 유지한다."
+    },
+    {
+      "id": 36,
+      "type": "choice",
+      "question": "그림은 노드 A와 노드 B의 계산 그래프에서 같은 층의 파라미터 W_k, B_k가 공유되는 모습이다. 이에 대한 설명으로 옳은 것은?",
+      "image": "images/relation1/shared-parameters.png",
+      "imageAlt": "노드 A의 계산 그래프와 노드 B의 계산 그래프가 나란히 있고, 같은 층의 집계 상자들이 'shared parameters W_k, B_k'로 묶여 있는 그림",
+      "choices": [
+        "노드마다 서로 다른 가중치 행렬을 따로 학습한다",
+        "각 GCN 층에서 같은 집계 파라미터(W_k, B_k)가 모든 노드에 공유된다. 그래서 노드 수가 다른 그래프에도 적용할 수 있다",
+        "층마다 파라미터가 하나도 없다",
+        "공유 파라미터는 타깃 노드에만 적용된다"
+      ],
+      "answer": 1,
+      "explanation": "파라미터가 노드 수와 무관하므로 naive MLP의 '고정 입력 크기' 문제가 생기지 않는다. 이웃 집계도 순서와 무관하므로 각 GCN 층은 permutation equivariant하다."
+    },
+    {
+      "id": 37,
+      "type": "choice",
+      "question": "GCN 층이 permutation equivariant한 이유로 옳은 것은?",
+      "choices": [
+        "노드 순서대로 이웃을 하나씩 이어 붙여 입력하기 때문이다",
+        "집계 단계가 노드의 순서가 아니라 이웃 관계에만 의존하므로(평균은 순서와 무관), 노드 순서를 바꾸면 결과도 같은 방식으로 바뀔 뿐 본질적으로 같다",
+        "GCN은 노드 순서를 학습 파라미터로 사용하기 때문이다",
+        "GCN은 인접 행렬을 사용하지 않기 때문이다"
+      ],
+      "answer": 1,
+      "explanation": "Any permutation of node ordering yields permuted—but equivalent—results."
+    },
+    {
+      "id": 38,
+      "type": "choice",
+      "question": "그림의 GCN 행렬 형태에 대한 설명으로 옳지 '않은' 것은?",
+      "image": "images/relation1/gcn-matrix.png",
+      "imageAlt": "H⁽⁰⁾ = X, H⁽ᵏ⁺¹⁾ = σ(Ã H⁽ᵏ⁾ W_kᵀ + H⁽ᵏ⁾ B_kᵀ), where Ã = D⁻¹A. 빨간색으로 neighborhood aggregation & transformation, 파란색으로 self transformation이라 표시됨",
+      "choices": [
+        "ÃH⁽ᵏ⁾W_kᵀ 항은 이웃 집계와 변환을, H⁽ᵏ⁾B_kᵀ 항은 자기 자신의 변환을 나타낸다",
+        "실제로 Ã는 희소(sparse) 행렬이므로 전체 집계를 희소 행렬 곱셈으로 효율적으로 계산한다",
+        "H⁽⁰⁾은 노드 특징 행렬 X이고, 최종 임베딩은 Z = H⁽ᴷ⁾이다",
+        "모든 GNN은 항상 이처럼 하나의 깔끔한 행렬 곱 형태로 표현할 수 있다"
+      ],
+      "answer": 3,
+      "explanation": "모든 GNN이 이런 깔끔한 행렬 형태로 표현되는 것은 아니다. 일부 GNN은 집계 방식이 복잡해 하나의 행렬 곱으로 단순화할 수 없다."
+    },
+    {
+      "id": 39,
+      "type": "essay",
+      "question": "Random walk 기반 노드 임베딩이 학습되는 과정을 skip-gram과의 대응 관계와 negative sampling을 포함해 설명하시오.",
+      "answer": "각 노드에 임베딩 테이블로 벡터를 배정하고 무작위로 초기화한다(encoder). 그래프의 각 노드에서 random walk를 여러 번 생성하고, 이 walk를 노드를 어휘로 하는 인공 언어의 문장으로 본다. walk 안에서 window 크기 안에 함께 등장한 (중심 노드, 문맥 노드) 쌍을 모으고, skip-gram처럼 중심 노드로 문맥 노드를 예측할 확률을 최대화한다. 확률은 center 벡터와 context 벡터의 내적에 softmax를 적용해 구한다. 그런데 softmax의 분모가 전체 노드에 대한 합이라 비싸므로, negative sampling으로 '(w, c)가 진짜 쌍인가'라는 이진 분류로 바꾼다. 실제 쌍은 σ(v_c·v_w)를 높이고, 무작위로 뽑은 5~10개의 negative 쌍은 낮추도록 경사하강법으로 학습한다. 그 결과 그래프에서 가깝거나 연결 경로가 많은 노드는 임베딩 공간에서도 가까워진다.",
+      "keywords": ["random walk = 문장", "동시 등장 쌍", "skip-gram", "center/context 벡터", "negative sampling + sigmoid", "경사하강법"],
+      "explanation": "한계: 연결 구조만 사용하므로 노드와 엣지의 특징(텍스트 등)을 활용하지 못한다 → GNN."
+    },
+    {
+      "id": 40,
+      "type": "essay",
+      "question": "그래프에 일반 신경망(MLP)을 그대로 쓰기 어려운 이유와, GCN이 한 층에서 노드 임베딩을 계산하는 방식 및 여러 층을 쌓는 의미를 설명하시오.",
+      "answer": "인접 행렬과 노드 특징을 이어 붙여 MLP에 넣으면, 입력 크기가 고정되어 노드 수가 다른 그래프에 쓸 수 없고, 노드 순서를 바꾸면 같은 그래프인데도 출력이 달라진다. 그래프에는 정해진 노드 순서가 없으므로 permutation equivariant한 모델이 필요하다. GCN은 각 층에서 노드 v의 이웃들의 이전 층 임베딩을 평균 내어 가중치 행렬 W_k로 변환하고, 자기 자신의 이전 층 임베딩은 B_k로 변환해 더한 뒤 ReLU 같은 활성화 함수를 적용한다. 같은 층의 W_k, B_k는 모든 노드가 공유하고 평균은 순서와 무관하므로 노드 수와 순서에 영향을 받지 않는다. 층을 K개 쌓으면 Layer-0의 입력 특징에서 시작해 최대 K hop 떨어진 이웃의 정보까지 모으므로, 최종 임베딩은 노드 자신의 특징과 multi-hop 이웃 정보를 모두 담아 노드 분류 등에 쓰인다.",
+      "keywords": ["고정 입력 크기", "permutation sensitivity", "이웃 평균 + W_k", "자기 변환 B_k", "파라미터 공유", "K층 = K hop"],
+      "explanation": "행렬 형태: H⁽ᵏ⁺¹⁾ = σ(D⁻¹A H⁽ᵏ⁾ W_kᵀ + H⁽ᵏ⁾ B_kᵀ)."
+    }
+  ]
+}
