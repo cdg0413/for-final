@@ -1,0 +1,372 @@
+{
+  "title": "13. Leveraging relation 2: GNNs 2 (GAT, Stacking layers)",
+  "description": "GAT(attention 기반 이웃 집계: attention weight, a(·), softmax 정규화, 자기 자신 포함, multi-head)를 비중 있게 다루고, GNN 층 쌓기(over-smoothing, receptive field, diameter, 층 내부 표현력 강화, pre/post-processing MLP, skip connection, layer aggregation)의 개념 위주 문제. (AAI114 Text Mining 강의자료 기준)",
+  "questions": [
+    {
+      "id": 1,
+      "type": "short",
+      "question": "그림처럼 GCN은 이웃 정보를 평균 내어 집계한다. 이 방식에서 노드 v의 모든 이웃 u ∈ N(v)는 v에게 얼마나 중요하게 취급되는가?",
+      "image": "images/relation2/gcn-average-aggregation.png",
+      "imageAlt": "타깃 노드 A가 이웃 B, C, D로부터 정보를 모으는 GNN 층 그림. (1) Aggregate information from neighbors, (2) Apply neural networks라고 적혀 있고, 모든 화살표 굵기가 같음",
+      "answer": ["똑같이", "동일하게", "같게", "똑같이중요", "동등하게", "equally", "equally important", "균등하게", "모두같게"],
+      "explanation": "GCN의 W_k · (1/|N(v)|) Σ h_u는 모든 이웃에 같은 가중치 1/|N(v)|를 준다. 하지만 어떤 이웃은 다른 이웃보다 더 유익할 수 있다."
+    },
+    {
+      "id": 2,
+      "type": "short",
+      "question": "모든 이웃을 똑같이 평균 내는 대신, 이웃마다 학습된 중요도(attention)에 따라 다르게 가중하여 집계하는 GNN의 이름은? (약어로)",
+      "answer": ["GAT", "Graph Attention Network", "Graph Attention Networks", "그래프어텐션네트워크"],
+      "explanation": "GAT(ICLR'18): h_v⁽ᵏ⁾ = σ(Σ_{u∈N(v)} α_vu⁽ᵏ⁾ W_k h_u⁽ᵏ⁻¹⁾). GAT에서는 이웃마다 기여도가 다르다."
+    },
+    {
+      "id": 3,
+      "type": "short",
+      "question": "GAT 식 h_v⁽ᵏ⁾ = σ(Σ_{u∈N(v)} α_vu⁽ᵏ⁾ W_k h_u⁽ᵏ⁻¹⁾)에서 노드 v와 이웃 u 사이의 중요도를 나타내는 α_vu를 무엇이라 하는가? (영어로)",
+      "answer": ["Attention weight", "Attention weights", "Attention", "Attention coefficient", "Attention score", "어텐션가중치", "어텐션", "주의가중치"],
+      "explanation": "GCN은 α_vu = 1/|N(v)|로 고정된 경우로 볼 수 있다. GAT는 α_vu를 학습한다."
+    },
+    {
+      "id": 4,
+      "type": "short",
+      "question": "GAT에서는 이웃 집합을 N(v) ← N(v) ∪ {v}로 바꾸어 사용한다. 즉 노드는 이웃뿐만 아니라 무엇에도 attention하는가?",
+      "answer": ["자기 자신", "자기자신", "자신", "v", "자기", "itself", "self", "self-loop", "노드자신"],
+      "explanation": "Nodes attend over their neighbors (and themselves). GCN에서 별도로 B_k로 처리하던 자기 정보를 이웃 집합에 포함시켜 함께 가중한다."
+    },
+    {
+      "id": 5,
+      "type": "short",
+      "question": "GAT에서 attention 점수 e_vu = a(W_k h_v⁽ᵏ⁻¹⁾, W_k h_u⁽ᵏ⁻¹⁾)를 계산하는 작은 네트워크 a(·)는 ℝ²ᵈ → ℝ 함수이다. a(·)의 출력은 몇 차원인가?",
+      "answer": ["1", "1차원", "스칼라", "scalar", "R", "ℝ", "하나"],
+      "explanation": "두 노드의 d차원 벡터(합쳐서 2d)를 받아 중요도를 나타내는 숫자 하나(스칼라)를 낸다."
+    },
+    {
+      "id": 6,
+      "type": "short",
+      "question": "GAT에서 노드 v의 이웃들에 대한 attention 점수 e_vu를 합이 1이 되도록 정규화하여 α_vu를 얻을 때 사용하는 함수는?",
+      "answer": ["Softmax", "소프트맥스", "softmax function"],
+      "explanation": "α_vu = softmax_u(e_vu) = exp(e_vu) / Σ_{u'∈N(v)} exp(e_vu'). 정규화된 가중치로 이웃 메시지의 가중합을 구한다."
+    },
+    {
+      "id": 7,
+      "type": "short",
+      "question": "그림에서 노드 A는 이웃 B, C, D와 자기 자신에 attention한다. softmax로 정규화된 α_AA + α_AB + α_AC + α_AD의 값은?",
+      "image": "images/relation2/gat-attention-weights.png",
+      "imageAlt": "노드 A가 이웃 B, C, D와 연결되어 있고, 각 이웃의 벡터 h_B, h_C와 D의 벡터에서 A로 향하는 점선 화살표에 α_AB, α_AC, α_AD가 표시된 그림",
+      "answer": ["1", "1.0"],
+      "explanation": "softmax는 이웃 집합(자기 자신 포함) 전체에 대해 합이 1이 되도록 정규화한다."
+    },
+    {
+      "id": 8,
+      "type": "short",
+      "question": "강의의 간단한 a(·) 예시에서는 두 노드 벡터 W⁽ˡ⁾h_A⁽ˡ⁻¹⁾와 W⁽ˡ⁾h_B⁽ˡ⁻¹⁾를 먼저 하나의 벡터로 어떻게 만드는가? (영어로)",
+      "answer": ["Concatenate", "Concatenation", "Concat", "이어붙이기", "연결", "이어붙인다", "concatenating"],
+      "explanation": "e_AB = Linear(Concat(W h_A, W h_B)). d차원 벡터 두 개를 이어 붙이면 2d차원이 된다.",
+      "explanationImage": "images/relation2/gat-concat-linear.png",
+      "explanationImageAlt": "h_A와 h_B 벡터가 Concatenate로 하나의 긴 벡터가 되고, Linear를 거쳐 e_AB가 되는 그림"
+    },
+    {
+      "id": 9,
+      "type": "short",
+      "question": "강의의 간단한 a(·) 예시에서, 이어 붙인 2d차원 벡터에 적용해 attention 점수 e_AB를 내는 층은 어떤 층인가? (영어로)",
+      "answer": ["Linear", "Linear layer", "선형", "선형층", "선형레이어", "fully connected", "FC", "one-layer linear"],
+      "explanation": "simple one-layer (linear) attention network. 하지만 GAT는 a의 형태에 구애받지 않으며(agnostic), 학습 가능한 파라미터가 있는 어떤 네트워크든 a가 될 수 있다."
+    },
+    {
+      "id": 10,
+      "type": "short",
+      "question": "GAT에서 attention 네트워크 a(·)의 파라미터는 W_k 같은 다른 파라미터와 함께 어떤 최적화 방법으로 학습되는가?",
+      "answer": ["경사하강법", "Gradient descent", "경사 하강법", "GD", "SGD", "gradientdescent"],
+      "explanation": "a(·)를 위한 별도의 정답 attention은 없다. 노드 분류 같은 downstream 손실을 줄이는 방향으로 다른 파라미터와 함께(jointly) 학습된다."
+    },
+    {
+      "id": 11,
+      "type": "short",
+      "question": "원래 GAT 논문에는 포함되어 있지만 강의에서는 단순화를 위해 생략한 세부 사항으로, 여러 개의 attention을 병렬로 계산해 합치는 기법은? (영어로)",
+      "answer": ["Multi-head attention", "Multihead attention", "Multi head attention", "Multi-head", "멀티헤드어텐션", "다중헤드어텐션"],
+      "explanation": "The original GAT includes more details (e.g., multi-head attention), omitted here for simplicity."
+    },
+    {
+      "id": 12,
+      "type": "short",
+      "question": "실제로는 GCN 층의 W와 B를 하나로 합쳐(이웃과 자기 자신에 같은 변환 적용) H⁽ᵏ⁺¹⁾ = σ(Ã'H⁽ᵏ⁾W_kᵀ)로 단순화한다. 이를 위해 인접 행렬 A에 무엇을 추가하는가? (A + I)",
+      "answer": ["Self-loop", "Self loop", "Selfloop", "Self-loops", "자기루프", "자기자신연결", "셀프루프", "단위행렬", "I", "자기 고리"],
+      "explanation": "Ã' = D^(−1/2)(A + I)D^(−1/2). A + I는 각 노드에 자기 자신으로 가는 간선(self-loop)을 더한 것이다. 정규화 방식은 수업의 초점이 아니다."
+    },
+    {
+      "id": 13,
+      "type": "short",
+      "question": "GNN 층을 쌓을수록 더 많은 이웃 정보를 모을 수 있지만, 보통 몇 층을 넘어가면 성능이 오히려 떨어지기 시작한다고 했는가? (범위로)",
+      "answer": ["2-3", "2~3", "2–3", "2~3층", "2-3층", "3", "3층", "2에서3"],
+      "explanation": "typically more than 2–3 layers → performance starts to degrade. 원인은 overfitting과 over-smoothing이다."
+    },
+    {
+      "id": 14,
+      "type": "short",
+      "question": "GNN 층을 많이 쌓으면 성능이 떨어지는 두 가지 원인 중, 파라미터가 많아져 학습 데이터에 지나치게 맞춰지는 문제는? (영어로)",
+      "answer": ["Overfitting", "Over-fitting", "과적합", "과대적합"],
+      "explanation": "다른 하나는 over-smoothing이다."
+    },
+    {
+      "id": 15,
+      "type": "short",
+      "question": "GNN 층을 많이 쌓으면 노드 임베딩들이 점점 비슷한 값으로 수렴해 서로 구분할 수 없게 되는 문제를 무엇이라 하는가? (영어로)",
+      "answer": ["Over-smoothing", "Oversmoothing", "Over smoothing", "과평활화", "오버스무딩", "과도한평활화"],
+      "explanation": "노드 임베딩은 노드를 서로 구분하기 위한 것이므로, 모두 같은 벡터가 되면 문제가 된다."
+    },
+    {
+      "id": 16,
+      "type": "short",
+      "question": "관심 있는 노드(타깃 노드)의 임베딩을 결정하는 노드들의 집합을 무엇이라 하는가? (영어로)",
+      "answer": ["Receptive field", "Receptivefield", "수용영역", "수용장", "리셉티브필드"],
+      "explanation": "노드의 임베딩은 receptive field에 의해 결정된다. 두 노드의 receptive field가 많이 겹치면 임베딩도 비슷해진다."
+    },
+    {
+      "id": 17,
+      "type": "short",
+      "question": "K층 GNN에서 각 노드의 receptive field는 무엇에 해당하는가?",
+      "answer": ["K-hop 이웃", "K-hop이웃", "K홉이웃", "K-hop neighborhood", "K hop neighborhood", "K-hop", "K홉", "K-hop 이웃노드", "K-hop neighbors"],
+      "explanation": "Layer-K 임베딩은 최대 K hop 떨어진 노드들의 정보를 모은 것이다."
+    },
+    {
+      "id": 18,
+      "type": "short",
+      "question": "그림은 두 타깃 노드(노란색)의 receptive field가 겹치는 정도를 hop 수별로 나타낸 것이다(빨간색: 공유 이웃). 거의 모든 노드가 겹치는 것은 몇 hop일 때인가?",
+      "image": "images/relation2/receptive-field-overlap.jpg",
+      "imageAlt": "같은 그래프 세 개. 1-hop 겹침은 공유 이웃 1개, 2-hop 겹침은 약 20개, 3-hop 겹침은 거의 모든 노드가 빨간색(공유 이웃)으로 표시됨",
+      "answer": ["3", "3hop", "3-hop", "3홉", "3개"],
+      "explanation": "1-hop: 1개, 2-hop: 약 20개, 3-hop: 거의 모든 노드. 층 수(hop)를 늘리면 서로 다른 노드의 receptive field가 빠르게 겹친다."
+    },
+    {
+      "id": 19,
+      "type": "short",
+      "question": "문제에 필요한 receptive field를 분석할 때 계산하는 그래프의 값으로, '임의의 두 노드 사이 최단 경로 거리 중 가장 긴 값'을 무엇이라 하는가? (영어로)",
+      "answer": ["Diameter", "Graph diameter", "지름", "그래프지름", "직경"],
+      "explanation": "Diameter(≈ 가장 긴 최단 경로)는 GNN 층 수 K의 대략적인 상한이 된다. 층 수는 원하는 receptive field를 덮을 만큼만 정한다."
+    },
+    {
+      "id": 20,
+      "type": "short",
+      "question": "얕은 GNN의 표현력을 높이는 해법 1은 GNN 층을 더 쌓는 대신, 각 층 안의 변환·집계 함수(원래 선형층 하나)를 무엇으로 바꾸는 것인가?",
+      "answer": ["작은 신경망", "작은신경망", "신경망", "MLP", "small neural network", "small neural networks", "deeper network", "더깊은네트워크", "다층신경망", "neural network"],
+      "explanation": "Instead of stacking more GNN layers, increase the capacity inside each layer. 필요하면 각 상자에 3층 같은 더 깊은 네트워크를 넣을 수 있다."
+    },
+    {
+      "id": 21,
+      "type": "short",
+      "question": "해법 2에서 GNN 층 '앞에' 두는, 정보를 전파하지 않고 각 노드에 독립적으로 적용되는 MLP 층을 무엇이라 하는가? (영어로)",
+      "answer": ["Pre-processing layer", "Pre-processing layers", "Preprocessing layer", "Pre-processing", "Preprocessing", "전처리층", "전처리레이어", "전처리"],
+      "explanation": "Pre-processing 층은 원본 노드 특징을 변환해야 할 때 유용하다."
+    },
+    {
+      "id": 22,
+      "type": "short",
+      "question": "해법 2에서 GNN 층 '뒤에' 두어, 노드 임베딩을 바탕으로 추가 추론이 필요할 때 쓰는 MLP 층을 무엇이라 하는가? (영어로)",
+      "answer": ["Post-processing layer", "Post-processing layers", "Postprocessing layer", "Post-processing", "Postprocessing", "후처리층", "후처리레이어", "후처리"],
+      "explanation": "GNN은 꼭 GNN 층으로만 구성될 필요가 없다. 실제로 이런 층을 추가하면 효과가 좋다."
+    },
+    {
+      "id": 23,
+      "type": "short",
+      "question": "변환 함수 f(·)에 skip connection을 추가하면 블록의 출력은 f(x) + ?가 된다. ?에 들어갈 것은?",
+      "answer": ["x", "입력", "input", "입력x"],
+      "explanation": "Skip connection은 하나 이상의 층을 건너뛰어 블록의 입력을 출력에 직접 더한다."
+    },
+    {
+      "id": 24,
+      "type": "short",
+      "question": "층 사이에 지름길(shortcut)을 추가해 앞쪽 층의 영향력을 키우는 skip connection의 다른 이름은? (영어로)",
+      "answer": ["Residual connection", "Residual connections", "Residual", "잔차연결", "잔여연결", "레지듀얼커넥션"],
+      "explanation": "skip connections or residual connection. 앞쪽 GNN 층의 임베딩이 깊은 층의 임베딩보다 노드를 더 잘 구분하기 때문이다."
+    },
+    {
+      "id": 25,
+      "type": "short",
+      "question": "Skip connection의 또 다른 인기 있는 방식으로, 모든 이전 층의 임베딩 H⁽¹⁾, H⁽²⁾, …, H⁽ᴷ⁾를 마지막에 한꺼번에 모아 최종 임베딩을 만드는 것을 무엇이라 하는가? (영어로)",
+      "answer": ["Layer aggregation", "Layer-aggregation", "레이어집계", "층집계", "레이어어그리게이션", "jumping knowledge"],
+      "explanation": "H^(final) = AGG_layer(H⁽¹⁾, H⁽²⁾, …, H⁽ᴷ⁾). 각 층의 출력이 마지막 층으로 바로 건너뛴다.",
+      "explanationImage": "images/relation2/layer-aggregation.png",
+      "explanationImageAlt": "Input h⁽⁰⁾ → GNN Layer → h⁽¹⁾ → GNN Layer → h⁽²⁾ → GNN Layer → h⁽³⁾이고, h⁽¹⁾, h⁽²⁾, h⁽³⁾가 모두 Layer aggregation으로 들어가 Output h^(final)이 되는 그림"
+    },
+    {
+      "id": 26,
+      "type": "short",
+      "question": "Layer aggregation의 AGG 함수로 쓸 수 있는 것으로 mean, weighted sum 외에 강의에서 든 다른 하나는? (영어로)",
+      "answer": ["Concatenation", "Concatenate", "Concat", "이어붙이기", "연결"],
+      "explanation": "AGG function can be: mean, weighted sum, concatenation …"
+    },
+    {
+      "id": 27,
+      "type": "short",
+      "question": "Skip connection이 N개 있으면 가능한 경로의 수는? (N을 사용한 식으로)",
+      "answer": ["2^N", "2ᴺ", "2**N", "2의N제곱", "2^n"],
+      "explanation": "각 모듈마다 '포함한다/건너뛴다' 두 가지 선택이 있으므로 2ᴺ개의 경로가 생기고, 각 경로는 최대 N개의 모듈을 포함한다."
+    },
+    {
+      "id": 28,
+      "type": "short",
+      "question": "그림처럼 모듈 f₁, f₂, f₃마다 skip connection이 하나씩(총 3개) 있을 때 가능한 경로는 모두 몇 개인가?",
+      "image": "images/relation2/skip-paths.png",
+      "imageAlt": "f1, f2, f3 모듈을 각각 거치거나 건너뛰는 여러 경로가 펼쳐진 그림",
+      "answer": ["8", "8개", "2^3", "2×2×2"],
+      "explanation": "2 × 2 × 2 = 8. 결과적으로 얕은 모델과 깊은 모델이 섞인 앙상블 효과가 생긴다."
+    },
+    {
+      "id": 29,
+      "type": "choice",
+      "question": "그림은 GAT의 이웃 집계를 나타낸 것이다(화살표 굵기 = 중요도). GCN과 비교한 GAT 집계 방식의 설명으로 옳은 것은?",
+      "image": "images/relation2/gat-attention-aggregation.png",
+      "imageAlt": "타깃 노드 A가 이웃 B, C, D로부터 정보를 모으는데, 화살표 굵기가 서로 다르고 B, C, D가 각자의 이웃에서 모을 때도 화살표 굵기가 다름",
+      "choices": [
+        "GAT도 GCN처럼 모든 이웃에 1/|N(v)|의 같은 가중치를 준다",
+        "GAT는 두 노드의 표현으로 계산한 attention 점수를 softmax로 정규화한 가중치 α_vu로, 이웃마다 기여도를 다르게 하여 가중합한다",
+        "GAT는 attention 가중치를 사람이 직접 정해 준다",
+        "GAT는 가장 중요한 이웃 하나만 골라 그 정보만 사용한다"
+      ],
+      "answer": 1,
+      "explanation": "GCN: W_k · (1/|N(v)|) Σ h_u (모든 이웃 동등). GAT: Σ α_vu W_k h_u (학습된 중요도로 가중). 모든 이웃을 사용하되 가중치가 다르다.",
+      "explanationImage": "images/relation2/gcn-average-aggregation.png",
+      "explanationImageAlt": "GCN의 평균 집계: 모든 이웃 화살표 굵기가 같음"
+    },
+    {
+      "id": 30,
+      "type": "choice",
+      "question": "GAT의 attention 네트워크 a(·)가 결국 어떤 엣지(이웃)에 높은 attention을 주도록 학습되는가?",
+      "choices": [
+        "차수(degree)가 가장 큰 이웃에 항상 가장 높은 attention을 준다",
+        "노드 분류 같은 downstream 과제의 손실을 줄이는 데 도움이 되는 엣지에 더 높은 attention을 준다",
+        "무작위로 정해진 엣지에 높은 attention을 준다",
+        "노드 번호(순서)가 작은 이웃에 높은 attention을 준다"
+      ],
+      "answer": 1,
+      "explanation": "a(·)의 파라미터는 다른 파라미터와 함께 경사하강법으로 학습되므로, 과제 손실을 줄이는 방향으로 중요도가 정해진다. 노드 순서와 무관하므로 permutation equivariance도 유지된다."
+    },
+    {
+      "id": 31,
+      "type": "choice",
+      "question": "GAT의 한 층에서 노드 v의 새 임베딩 h_v⁽ᵏ⁾를 계산하는 순서로 옳은 것은?",
+      "choices": [
+        "이웃 임베딩을 평균 → W_k로 변환 → softmax",
+        "각 이웃 u(자기 자신 포함)에 대해 e_vu = a(W_k h_v, W_k h_u) 계산 → softmax로 α_vu 정규화 → Σ α_vu W_k h_u 가중합 → 활성화 함수 σ",
+        "softmax로 α_vu 계산 → e_vu 계산 → 이웃 중 최댓값 선택",
+        "자기 자신을 제외한 이웃의 e_vu를 더한 값을 그대로 h_v⁽ᵏ⁾로 사용"
+      ],
+      "answer": 1,
+      "explanation": "점수 계산(a) → 정규화(softmax) → 가중합 → 비선형 변환 순서다. K층을 거친 z_v = h_v⁽ᴷ⁾는 자기 특징과 multi-hop 이웃 정보를 모두 담는다."
+    },
+    {
+      "id": 32,
+      "type": "choice",
+      "question": "그림은 GAT 논문의 노드 분류 결과(Cora, Citeseer, Pubmed)와 GAT 노드 표현의 t-SNE 시각화다. 이에 대한 설명으로 옳은 것은?",
+      "image": "images/relation2/node-classification-results.jpg",
+      "imageAlt": "왼쪽은 클래스별 색으로 군집을 이루는 GAT 노드 표현의 t-SNE 시각화, 오른쪽은 MLP 55.1%, DeepWalk 67.2%, GCN 81.5%, GAT 83.0%(Cora) 등이 적힌 정확도 표",
+      "choices": [
+        "관계를 사용하지 않는 MLP가 가장 높은 정확도를 보인다",
+        "관계를 활용하는 방법(DeepWalk, GCN, GAT)이 MLP보다 좋고, GNN 방법 중 GAT가 GCN보다 대체로 높으며, GAT 표현은 클래스별로 잘 모인다",
+        "DeepWalk가 GCN과 GAT보다 항상 좋다",
+        "GAT와 GCN은 모든 데이터셋에서 정확히 같은 결과를 보인다"
+      ],
+      "answer": 1,
+      "explanation": "Cora 기준 MLP 55.1% < DeepWalk 67.2% < GCN 81.5% < GAT 83.0%. 노드 사이의 관계를 활용하고, 이웃 중요도까지 학습하면 성능이 좋아진다."
+    },
+    {
+      "id": 33,
+      "type": "choice",
+      "question": "그림처럼 같은 그래프 위에서 Graph Conv 층을 많이 거치면 모든 노드 벡터가 같아지는 현상이 문제가 되는 이유는?",
+      "image": "images/relation2/over-smoothing.png",
+      "imageAlt": "서로 다른 노드 특징 X가 여러 Graph Conv 층을 거치면서 마지막에 'All same vectors!'로 모두 같은 벡터가 되는 그림",
+      "choices": [
+        "계산 속도가 너무 빨라지기 때문이다",
+        "노드 임베딩은 노드를 서로 구분하기 위한 것인데, 모두 비슷해지면 노드를 구분(분류)할 수 없기 때문이다",
+        "파라미터 수가 줄어들기 때문이다",
+        "그래프의 간선이 사라지기 때문이다"
+      ],
+      "answer": 1,
+      "explanation": "이것이 over-smoothing이다. 층을 쌓을수록 receptive field가 겹치고, 임베딩이 비슷해져 문제가 된다."
+    },
+    {
+      "id": 34,
+      "type": "choice",
+      "question": "Over-smoothing이 일어나는 이유를 receptive field로 바르게 설명한 것은?",
+      "choices": [
+        "층을 쌓을수록 receptive field가 작아져 정보가 부족해지기 때문이다",
+        "층을 쌓을수록 서로 다른 노드의 receptive field가 점점 더 많이 겹치고, 노드 임베딩은 receptive field로 결정되므로 임베딩이 서로 비슷해지기 때문이다",
+        "receptive field는 층 수와 무관하기 때문이다",
+        "attention을 사용하지 않기 때문에만 생긴다"
+      ],
+      "answer": 1,
+      "explanation": "Stack more layers → receptive fields overlap more → embeddings become similar → over-smoothing."
+    },
+    {
+      "id": 35,
+      "type": "choice",
+      "question": "Over-smoothing에서 얻는 GNN 설계 교훈으로 옳지 '않은' 것은?",
+      "choices": [
+        "GNN 층을 추가할 때는 신중해야 한다. 이미지 분류의 CNN과 달리, GNN 층 추가는 고려하는 이웃의 범위에 직접 영향을 준다",
+        "문제에 필요한 receptive field를 분석하고(예: 그래프 지름 계산), 층 수는 그것을 덮을 만큼만 정한다",
+        "층을 쌓지 않고도 각 GNN 층 내부를 더 깊은 네트워크로 만들어 표현력을 높일 수 있다",
+        "GNN 층은 많이 쌓을수록 항상 성능이 좋아지므로 가능한 한 깊게 만든다"
+      ],
+      "answer": 3,
+      "explanation": "More GNN layers ≠ better performance. 층 수를 불필요하게 크게 잡지 말아야 한다."
+    },
+    {
+      "id": 36,
+      "type": "choice",
+      "question": "그림처럼 GNN 층 앞뒤에 MLP 층을 추가하는 구조에 대한 설명으로 옳은 것은?",
+      "image": "images/relation2/pre-post-mlp.png",
+      "imageAlt": "MLP Layer 두 개(Pre-process layers) → GNN Layer 세 개 → MLP Layer 두 개(Post-process layers)로 쌓인 구조",
+      "choices": [
+        "MLP 층도 GNN 층처럼 이웃 정보를 전파한다",
+        "MLP 층은 각 노드에 독립적으로 적용되어 정보를 전파하지 않으므로, receptive field를 넓히지 않고 표현력을 높인다",
+        "이 구조에서는 GNN 층을 사용할 수 없다",
+        "MLP 층을 추가하면 반드시 over-smoothing이 심해진다"
+      ],
+      "answer": 1,
+      "explanation": "Pre-processing: 원본 노드 특징 변환이 필요할 때. Post-processing: 노드 임베딩 위에서 추가 추론이 필요할 때. 실제로 효과가 좋다."
+    },
+    {
+      "id": 37,
+      "type": "choice",
+      "question": "그림의 skip connection을 GNN에 추가하면 over-smoothing이 완화되는 이유로 옳은 것은?",
+      "image": "images/relation2/skip-connection.png",
+      "imageAlt": "입력 x가 weight layer를 거친 f(x)에 점선 지름길로 x가 더해져 f(x) + x가 되고 activation을 거치는 블록 두 가지(층 1개, 층 2개 건너뛰기)",
+      "choices": [
+        "skip connection은 GNN 층의 수를 줄여 주기 때문이다",
+        "앞쪽 층의 임베딩이 깊은 층의 임베딩보다 노드를 더 잘 구분하므로, 지름길로 앞쪽 층의 정보를 최종 임베딩에 더해 그 영향력을 키우기 때문이다",
+        "skip connection은 인접 행렬을 바꾸기 때문이다",
+        "skip connection은 모든 노드의 임베딩을 같게 만들기 때문이다"
+      ],
+      "answer": 1,
+      "explanation": "GCN 층에 skip connection을 넣으면 H⁽ᵏ⁺¹⁾ = σ(Ã'H⁽ᵏ⁾W_kᵀ + H⁽ᵏ⁾)처럼 이전 층 임베딩이 그대로 더해진다."
+    },
+    {
+      "id": 38,
+      "type": "choice",
+      "question": "Skip connection이 여러 개일 때 생기는 효과를 바르게 설명한 것은?",
+      "choices": [
+        "가능한 경로가 하나뿐이 되어 모델이 단순해진다",
+        "2ᴺ개의 다양한 길이의 경로가 생겨 얕은 GNN과 깊은 GNN이 섞인 앙상블처럼 동작하고, 지역적 다양성과 전역적 의미를 함께 담는다",
+        "모든 경로가 항상 N개의 모듈을 모두 거친다",
+        "깊은 표현만 남고 얕은 표현은 사라진다"
+      ],
+      "answer": 1,
+      "explanation": "여러 짧은 경로가 얕은 표현을 보존하므로 over-smoothing이 완화된다."
+    },
+    {
+      "id": 39,
+      "type": "essay",
+      "question": "GCN과 GAT의 이웃 집계 방식을 비교하고, GAT에서 attention weight α_vu가 계산되고 학습되는 과정을 설명하시오.",
+      "answer": "GCN은 이웃의 이전 층 임베딩을 평균(1/|N(v)|) 내므로 모든 이웃을 똑같이 중요하게 취급한다. 하지만 어떤 이웃은 다른 이웃보다 더 유익할 수 있다. GAT는 자기 자신을 포함한 이웃 집합(N(v) ∪ {v})에 대해, 각 이웃 u마다 작은 네트워크 a(·): ℝ²ᵈ → ℝ로 attention 점수 e_vu = a(W_k h_v, W_k h_u)를 계산한다. 예를 들어 두 벡터를 concatenate한 뒤 linear 층을 적용한다. 이 점수를 이웃들에 대해 softmax로 정규화해 합이 1인 α_vu를 얻고, h_v⁽ᵏ⁾ = σ(Σ α_vu W_k h_u⁽ᵏ⁻¹⁾)처럼 이웃 메시지를 가중합한다. a(·)의 파라미터에는 별도의 정답이 없으며, 다른 파라미터와 함께 경사하강법으로 학습되어 downstream 과제(예: 노드 분류)의 손실을 줄이는 데 도움이 되는 엣지에 높은 attention을 주게 된다. GAT는 a의 형태에 구애받지 않으며, 원래 논문은 multi-head attention 같은 세부 사항도 포함한다.",
+      "keywords": ["GCN = 평균(동등)", "자기 자신 포함 이웃", "e_vu = a(W h_v, W h_u)", "softmax 정규화", "가중합", "경사하강법으로 함께 학습"],
+      "explanation": "GCN은 α_vu = 1/|N(v)|로 고정한 GAT의 특수한 경우로 볼 수 있다."
+    },
+    {
+      "id": 40,
+      "type": "essay",
+      "question": "GNN 층을 많이 쌓을 때 생기는 over-smoothing의 원인을 receptive field로 설명하고, 이를 고려한 GNN 설계 방법을 세 가지 이상 서술하시오.",
+      "answer": "K층 GNN의 receptive field는 K-hop 이웃이고, 노드 임베딩은 receptive field로 결정된다. 층을 쌓을수록 서로 다른 노드의 receptive field가 빠르게 겹쳐(예: 3-hop이면 거의 모든 노드가 겹침) 거의 같은 정보를 모으게 되므로, 임베딩이 비슷한 값으로 수렴해 노드를 구분할 수 없게 된다(over-smoothing). 설계 방법: (1) 층 수를 신중히 정한다. 필요한 receptive field를 분석하고(그래프 지름이 대략적인 상한) 그만큼만 쌓는다. (2) 층을 더 쌓지 않고 각 GNN 층 내부의 변환·집계 함수를 작은 신경망으로 깊게 만들어 표현력을 높인다. (3) 정보를 전파하지 않는 MLP 층을 GNN 앞뒤에 pre-processing/post-processing 층으로 추가한다. (4) 그래도 깊은 층이 필요하면 skip(residual) connection이나 layer aggregation으로 앞쪽 층의 구분력 있는 임베딩을 보존한다. 이는 얕은 모델과 깊은 모델의 앙상블 효과를 낸다.",
+      "keywords": ["receptive field = K-hop", "receptive field 겹침", "임베딩 수렴", "층 수 = 지름 이내", "층 내부 표현력", "pre/post MLP", "skip connection"],
+      "explanation": "과적합(overfitting)도 층이 깊어질 때 성능이 떨어지는 또 다른 원인이다."
+    }
+  ]
+}
