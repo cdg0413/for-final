@@ -1,0 +1,560 @@
+{
+  "title": "10. Search 2: Dense Retrieval 1",
+  "description": "Dense retrieval의 전체 과정(문서 인코딩, ANN index, 쿼리 검색), 사전학습과 미세조정, learning to rank(point-wise, pair-wise, list-wise binary/graded), in-batch negative, Plackett-Luce 모델의 개념 위주 문제. (AAI114 Text Mining 강의자료 기준)",
+  "questions": [
+    {
+      "id": 1,
+      "type": "short",
+      "question": "BERT 같은 사전학습 모델이 만든 dense embedding으로 쿼리와 문서를 표현하고, 임베딩 유사도가 높은 문서를 찾는 검색 방식은? (영어로)",
+      "answer": [
+        "Dense retrieval",
+        "Dense",
+        "Dense search",
+        "밀집검색"
+      ],
+      "explanation": "Lexical retrieval이 sparse vector와 정확한 단어 일치에 기반한다면, dense retrieval은 연속 벡터 공간에서 의미 유사도를 이용한다."
+    },
+    {
+      "id": 2,
+      "type": "short",
+      "question": "Dense retrieval에서 각 문서를 dense vector로 인코딩해 저장해 두는 벡터 인덱스를 무엇이라 부르는가? (약어 포함 영어로)",
+      "answer": [
+        "ANN index",
+        "ANN",
+        "ANNindex",
+        "vector index",
+        "벡터인덱스"
+      ],
+      "explanation": "Lexical retrieval에서 inverted index가 하던 역할을 dense retrieval에서는 ANN index가 맡는다."
+    },
+    {
+      "id": 3,
+      "type": "short",
+      "question": "ANN index의 ANN은 무엇의 약자인가? (영어로)",
+      "answer": [
+        "Approximate Nearest Neighbor",
+        "Approximate Nearest Neighbors",
+        "Approximate Nearest Neighbour",
+        "근사최근접이웃"
+      ],
+      "explanation": "쿼리를 모든 문서 벡터와 비교하는 대신, 가장 비슷한 문서 후보를 '근사적으로' 빠르게 찾는다."
+    },
+    {
+      "id": 4,
+      "type": "short",
+      "question": "그림은 문서 벡터(점)를 여러 영역(클러스터)으로 나눈 ANN index다. 각 영역을 대표하며 빠른 최근접 이웃 검색에 쓰이는 대표 벡터(마름모)를 무엇이라 하는가? (영어로)",
+      "image": "images/search2/ann-index-clusters.jpg",
+      "imageAlt": "2차원 평면이 네 개의 색 영역으로 나뉘어 있고, 각 영역에 검은 점(문서 벡터)들과 색깔 있는 마름모 하나가 있는 그림",
+      "answer": [
+        "Centroid",
+        "centroids",
+        "센트로이드",
+        "중심",
+        "중심벡터",
+        "중심점",
+        "representative vector",
+        "대표벡터"
+      ],
+      "explanation": "각 영역에는 의미적으로 비슷한 문서들이 모여 있고, 영역은 centroid 하나로 대표된다."
+    },
+    {
+      "id": 5,
+      "type": "short",
+      "question": "그림처럼 문서 벡터를 클러스터로 나누고 각 클러스터를 centroid로 대표하는 ANN index 방식의 이름은? (약어로)",
+      "image": "images/search2/ann-index-clusters.jpg",
+      "imageAlt": "문서 벡터를 네 개의 클러스터 영역으로 나누고 각 영역에 centroid가 있는 ANN index 그림",
+      "answer": [
+        "IVF",
+        "Inverted File Indexing",
+        "Inverted File Index",
+        "Inverted File"
+      ],
+      "explanation": "IVF(Inverted File Indexing)는 클러스터(centroid) → 그 클러스터에 속한 문서 목록 구조로, inverted index와 비슷한 발상이다. ANN index를 만드는 다른 방법들은 수업 범위 밖이다."
+    },
+    {
+      "id": 6,
+      "type": "short",
+      "question": "BERT로 문서 임베딩 하나를 만들 때, [CLS] 토큰의 표현(CLS representation)을 쓰는 방법 외에 모든 토큰 표현의 평균을 쓰는 방법을 무엇이라 하는가? (영어로)",
+      "answer": [
+        "Mean pooling",
+        "Average pooling",
+        "Mean",
+        "평균풀링",
+        "민풀링"
+      ],
+      "explanation": "강의 그림에서 문서와 쿼리 모두 'CLS representation / Mean pooling'으로 하나의 벡터가 된다."
+    },
+    {
+      "id": 7,
+      "type": "short",
+      "question": "그림처럼 쿼리와 문서를 각각 PLM으로 인코딩한 두 벡터로 score(q, d)를 계산할 때, 코사인 유사도 외에 쓰이는 연산은? (영어로)",
+      "image": "images/search2/bi-encoder.png",
+      "imageAlt": "Query와 Document가 각각 Pre-trained Language Model(PLM)을 거쳐 벡터가 되고, 두 벡터로 score(q, d)를 계산하는 그림. Cosine / inner product라고 적혀 있음",
+      "answer": [
+        "Inner product",
+        "Dot product",
+        "내적",
+        "dotproduct",
+        "innerproduct"
+      ],
+      "explanation": "강의에서는 score(q, d) = e_qᵀ e_d처럼 쿼리 임베딩과 문서 임베딩의 내적(또는 코사인 유사도)으로 점수를 계산한다."
+    },
+    {
+      "id": 8,
+      "type": "short",
+      "question": "사전학습된 모델의 파라미터를 분류, 검색 같은 목표(downstream) 과제에 맞게 추가로 학습해 조정하는 것을 무엇이라 하는가? (영어로)",
+      "answer": [
+        "Fine-tuning",
+        "Finetuning",
+        "Fine tuning",
+        "미세조정",
+        "파인튜닝"
+      ],
+      "explanation": "처음부터 학습하는 것보다 레이블 데이터가 훨씬 적게 들고, 사전학습에서 얻은 지식을 활용할 수 있다. 사전학습 모델은 검색용으로 학습된 것이 아니므로 dense retrieval에도 미세조정이 필요하다."
+    },
+    {
+      "id": 9,
+      "type": "short",
+      "question": "관련 있는 (query, document) 쌍 데이터로 retriever를 미세조정하여, 각 쿼리에 대해 관련 문서가 더 높은 순위에 오도록 학습하는 것을 무엇이라 하는가? (영어로)",
+      "answer": [
+        "Learning to rank",
+        "LTR",
+        "Learning-to-rank",
+        "랭킹학습",
+        "순위학습"
+      ],
+      "explanation": "Learning to rank의 손실 함수 설계 방식에 따라 point-wise, pair-wise, list-wise 학습으로 나뉜다."
+    },
+    {
+      "id": 10,
+      "type": "short",
+      "question": "분류(classification)는 각 후보에 대해 독립적으로 예측한다. 이에 비해 랭킹(ranking)은 여러 후보의 무엇에 관한 문제인가?",
+      "answer": [
+        "상대적 순서",
+        "상대적순서",
+        "상대순서",
+        "순서",
+        "relative order",
+        "상대적인순서",
+        "상대적순위",
+        "순위"
+      ],
+      "explanation": "랭킹은 각 문서를 따로 맞히는 것이 아니라 여러 후보 사이의 상대적 순서를 정하는 문제다."
+    },
+    {
+      "id": 11,
+      "type": "short",
+      "question": "Learning to rank 방식 중, 각 (query, document) 쌍의 관련 여부를 독립적으로 예측하는(이진 분류처럼 학습하는) 방식은? (영어로)",
+      "answer": [
+        "Point-wise",
+        "Pointwise",
+        "Point-wise learning",
+        "Point wise",
+        "포인트와이즈"
+      ],
+      "explanation": "Point-wise는 ŷ = σ(score(q, d))로 관련 확률을 예측하고 BCE 손실로 학습한다."
+    },
+    {
+      "id": 12,
+      "type": "short",
+      "question": "Learning to rank 방식 중, 한 쿼리에 대해 관련 문서 d⁺와 비관련 문서 d⁻ 두 개를 비교하여 d⁺의 점수가 더 높아지도록 학습하는 방식은? (영어로)",
+      "answer": [
+        "Pair-wise",
+        "Pairwise",
+        "Pair-wise learning",
+        "Pair wise",
+        "페어와이즈"
+      ],
+      "explanation": "Pair-wise 손실은 L = −log σ(score(q, d⁺) − score(q, d⁻))이다."
+    },
+    {
+      "id": 13,
+      "type": "short",
+      "question": "Learning to rank 방식 중, 여러 후보 문서 전체의 상대적 순위를 하나의 손실 안에서 함께 최적화하는 방식은? (영어로)",
+      "answer": [
+        "List-wise",
+        "Listwise",
+        "List-wise learning",
+        "List wise",
+        "리스트와이즈"
+      ],
+      "explanation": "List-wise에는 관련 문서 하나를 나머지보다 위로 올리는 binary 버전과, 등급 관련도의 순서를 보존하는 graded 버전이 있다."
+    },
+    {
+      "id": 14,
+      "type": "short",
+      "question": "Point-wise 학습에서 사용하는 손실 함수의 이름은? (약어로)",
+      "answer": [
+        "BCE",
+        "Binary cross-entropy",
+        "Binary cross entropy",
+        "이진교차엔트로피",
+        "BCEloss"
+      ],
+      "explanation": "L_point = −y log ŷ − (1 − y) log(1 − ŷ). 관련 쌍이면 y = 1, 아니면 y = 0이다."
+    },
+    {
+      "id": 15,
+      "type": "short",
+      "question": "Point-wise 학습에서 score(q, d)를 0과 1 사이의 관련 확률 ŷ = p(relevant | q, d)로 바꾸는 함수는?",
+      "answer": [
+        "Sigmoid",
+        "시그모이드",
+        "σ",
+        "sigmoid function",
+        "logistic",
+        "로지스틱"
+      ],
+      "explanation": "ŷ = σ(score(q, d)), σ(z) = 1 / (1 + e^(−z))."
+    },
+    {
+      "id": 16,
+      "type": "short",
+      "question": "Point-wise 학습에서 쿼리 \"I want taylor album with the song cruel summer\"와 문서 \"'Golden' is a song by Ejae, Audrey Nuna…\" 쌍의 정답 레이블 y 값은?",
+      "answer": [
+        "0"
+      ],
+      "explanation": "관련 없는 쌍이므로 y = 0이다. 관련 쌍(Lover 앨범 문서)은 y = 1이다."
+    },
+    {
+      "id": 17,
+      "type": "short",
+      "question": "Pair-wise 손실 L = −log σ(·)에서, 시그모이드 σ 안에 들어가는 것은 score(q, d⁺)와 score(q, d⁻)의 무엇인가?",
+      "answer": [
+        "차이",
+        "차",
+        "점수차이",
+        "점수차",
+        "difference",
+        "뺄셈",
+        "score(q,d+)-score(q,d-)"
+      ],
+      "explanation": "σ(score(q, d⁺) − score(q, d⁻))를 크게 만들도록 학습하므로, 절대적인 관련도가 아니라 d⁺를 d⁻보다 '선호'하도록 배운다."
+    },
+    {
+      "id": 18,
+      "type": "short",
+      "question": "이진 분류에서 logit 두 개에 softmax를 쓰고 cross-entropy(CE)를 계산하면, 수식을 정리했을 때 어떤 손실과 같은 형태가 되는가? (약어로)",
+      "answer": [
+        "BCE",
+        "Binary cross-entropy",
+        "Binary cross entropy",
+        "이진교차엔트로피"
+      ],
+      "explanation": "두 logit에 대한 softmax는 logit 차이(u₁ − u₀)에 sigmoid를 적용한 것과 같으므로, CE(softmax)는 BCE로 환원된다. 출발 가정(Categorical vs Bernoulli)만 다를 뿐 같은 문제를 다른 관점으로 푸는 것이다."
+    },
+    {
+      "id": 19,
+      "type": "short",
+      "question": "List-wise(binary) 학습에서 d⁺와 여러 d⁻의 점수를 합이 1인 확률 분포로 바꿀 때 사용하는 함수는?",
+      "answer": [
+        "Softmax",
+        "소프트맥스",
+        "softmax function"
+      ],
+      "explanation": "L_list = −log [exp(score(q, d⁺)) / (exp(score(q, d⁺)) + Σ exp(score(q, d⁻ᵢ)))]. d⁺의 softmax 확률을 높이는 방향으로 학습한다."
+    },
+    {
+      "id": 20,
+      "type": "short",
+      "question": "List-wise(binary) 손실은 관련 문서를 끌어당기고 비관련 문서와 구분하도록 학습한다는 점에서 다른 이름으로도 불린다. 무엇인가? (영어로)",
+      "answer": [
+        "Contrastive learning loss",
+        "Contrastive loss",
+        "Contrastive learning",
+        "Contrastive",
+        "대조학습",
+        "대조학습손실",
+        "대조손실"
+      ],
+      "explanation": "강의에서 list-wise(binary) 손실은 contrastive learning loss로도 알려져 있다고 설명한다."
+    },
+    {
+      "id": 21,
+      "type": "short",
+      "question": "N개의 (query, positive document) 쌍을 한 배치로 GPU에 넣고, 같은 배치 안의 '다른 쿼리들의 positive 문서'를 현재 쿼리의 negative로 사용하는 방법은? (영어로)",
+      "answer": [
+        "In-batch negative",
+        "In-batch negatives",
+        "In batch negative",
+        "Inbatch negative",
+        "In-batch negative sampling",
+        "인배치네거티브"
+      ],
+      "explanation": "negative를 따로 샘플링하고 인코딩할 필요 없이 이미 배치에 있는 문서를 재사용하므로 효율적이다."
+    },
+    {
+      "id": 22,
+      "type": "short",
+      "question": "List-wise 학습에 필요한 negative 문서를 얻는 가장 단순한(naive) 방법은 코퍼스에서 어떻게 뽑는 것인가?",
+      "answer": [
+        "무작위 샘플링",
+        "무작위샘플링",
+        "랜덤샘플링",
+        "random sampling",
+        "random",
+        "무작위",
+        "랜덤",
+        "무작위추출",
+        "임의추출"
+      ],
+      "explanation": "Naive: 코퍼스에서 무작위로 negative를 뽑는다. 더 효율적인 방법: in-batch negative."
+    },
+    {
+      "id": 23,
+      "type": "short",
+      "question": "그림처럼 N개의 (query, positive document) 쌍으로 배치를 구성해 in-batch negative를 쓸 때, query q₂ 하나가 얻는 negative 문서는 몇 개인가? (N을 사용한 식으로)",
+      "image": "images/search2/in-batch-negatives.png",
+      "imageAlt": "Query q1~qN이 각각 Document d1+~dN+와 실선으로 연결되어 있고, Query q2에서 다른 쿼리들의 positive 문서로 빨간 점선이 이어진 그림",
+      "answer": [
+        "N-1",
+        "N−1",
+        "N-1개",
+        "N−1개"
+      ],
+      "explanation": "배치의 N개 positive 문서 중 자기 자신의 positive(d₂⁺)를 제외한 N − 1개가 negative가 된다."
+    },
+    {
+      "id": 24,
+      "type": "short",
+      "question": "등급 관련도(graded relevance)의 순위 순열 π를 확률 분포로 나타내는 확률적 토대를 제공하는 순위 모델은? (영어로)",
+      "answer": [
+        "Plackett-Luce",
+        "Plackett-Luce model",
+        "PlackettLuce",
+        "Plackett Luce",
+        "PL",
+        "PL model",
+        "플라켓루스",
+        "플래킷루스"
+      ],
+      "explanation": "P(π | q) = Π_{i=1..N} exp(score(q, d_{πᵢ})) / Σ_{k=i..N} exp(score(q, d_{πₖ})). πᵢ는 π에서 i번째 순위 문서다."
+    },
+    {
+      "id": 25,
+      "type": "short",
+      "question": "Plackett-Luce 모델은 순열의 확률을 '남은 문서 중 하나를 softmax 확률로 고르고, 고른 문서는 빼고 다시 고르는' 과정으로 계산한다. 이 과정을 무엇이라 하는가?",
+      "answer": [
+        "순차적 선택",
+        "순차적선택",
+        "순차선택",
+        "sequential selection",
+        "sequential selection process",
+        "비복원추출",
+        "비복원순차선택",
+        "sequential selection without replacement"
+      ],
+      "explanation": "Sequential selection process (without replacement): 1등을 전체 중에서, 2등을 나머지 중에서, … 차례로 고른다."
+    },
+    {
+      "id": 26,
+      "type": "short",
+      "question": "문서 {d₁, d₂, d₃, d₄}의 예측 점수가 s₁, s₂, s₃, s₄이고 정답 순열이 π = [d₂, d₁, d₄, d₃]일 때, Plackett-Luce 확률의 첫 번째 인자는 exp(s?) / (exp(s₁)+exp(s₂)+exp(s₃)+exp(s₄))이다. ?에 들어갈 문서 번호는?",
+      "answer": [
+        "2",
+        "s2",
+        "s₂",
+        "d2",
+        "d₂",
+        "exp(s2)"
+      ],
+      "explanation": "첫 번째로 d₂를 전체 4개 중에서 고르고, 그다음 d₁을 남은 {d₁, d₃, d₄} 중에서, 그다음 d₄를 {d₄, d₃} 중에서 고른다.",
+      "explanationImage": "images/search2/plackett-luce-example.png",
+      "explanationImageAlt": "π = [d2, d1, d4, d3]의 확률 = exp(s2)/(exp(s2)+exp(s1)+exp(s3)+exp(s4)) · exp(s1)/(exp(s1)+exp(s3)+exp(s4)) · exp(s4)/(exp(s4)+exp(s3))"
+    },
+    {
+      "id": 27,
+      "type": "short",
+      "question": "강의 요약에 따르면 point-wise, pair-wise, list-wise 중 일반적으로 가장 좋은 성능을 내지만 계산 비용도 가장 큰 학습 방식은? (영어로)",
+      "answer": [
+        "List-wise",
+        "Listwise",
+        "List-wise learning",
+        "List wise",
+        "리스트와이즈"
+      ],
+      "explanation": "List-wise는 여러 문서를 한 손실 안에서 함께 비교하므로 성능이 좋지만, 한 쿼리당 많은 문서 점수를 계산해야 해서 비용이 크다."
+    },
+    {
+      "id": 28,
+      "type": "short",
+      "question": "쿼리 \"AI job openings\"가 문서 \"machine learning engineer positions\"를 놓치는 것처럼, 같은 의미를 다른 단어로 표현해서 lexical retrieval이 실패하는 문제를 무엇이라 하는가? (영어로)",
+      "answer": [
+        "Vocabulary mismatch",
+        "Vocabulary mismatch problem",
+        "어휘불일치",
+        "어휘불일치문제",
+        "lexical mismatch",
+        "term mismatch"
+      ],
+      "explanation": "Dense retrieval은 의미 유사도로 검색하므로 단어가 겹치지 않아도 관련 문서를 찾을 수 있어 이 문제를 완화한다."
+    },
+    {
+      "id": 29,
+      "type": "choice",
+      "question": "Dense retrieval이 lexical retrieval에 비해 갖는 주된 장점은?",
+      "choices": [
+        "학습 데이터나 사전학습 모델 없이도 바로 사용할 수 있다",
+        "정확히 일치하는 단어만 매칭하므로 결과를 해석하기 쉽다",
+        "의미적 유사도를 포착하여 키워드가 겹치지 않아도 관련 문서를 찾을 수 있다",
+        "inverted index를 그대로 사용하므로 별도의 인덱스가 필요 없다"
+      ],
+      "answer": 2,
+      "explanation": "나머지 선지(학습 불필요, 해석 용이)는 lexical retrieval의 장점이다. dense retrieval은 inverted index 대신 ANN index를 쓴다."
+    },
+    {
+      "id": 30,
+      "type": "choice",
+      "question": "Dense retrieval에서 ANN index를 사용하는 이유로 가장 알맞은 것은?",
+      "choices": [
+        "쿼리를 모든 문서 벡터와 비교하는 것은 계산 비용이 너무 크기 때문에, 비슷한 후보를 빠르게 찾기 위해",
+        "항상 정확한 최근접 이웃을 보장하기 위해",
+        "문서를 sparse vector로 바꾸기 위해",
+        "BERT를 미세조정하기 위해"
+      ],
+      "answer": 0,
+      "explanation": "ANN은 '근사' 최근접 이웃 검색이므로 정확한 결과를 보장하지는 않지만, 전수 비교 없이 빠르게 후보를 찾는다."
+    },
+    {
+      "id": 31,
+      "type": "choice",
+      "question": "그림은 쿼리 벡터(별)가 IVF 방식의 ANN index에서 검색되는 모습이다. 이 과정에 대한 설명으로 옳은 것은?",
+      "image": "images/search2/ann-query-search.jpg",
+      "imageAlt": "네 개의 클러스터 영역 중 주황색 영역 안에 노란 별(Query vector)이 있고, 그 영역의 문서 점들만 진하게, 나머지 영역은 흐리게 표시된 그림",
+      "choices": [
+        "쿼리 벡터를 코퍼스의 모든 문서 벡터와 하나씩 비교한 뒤 가장 가까운 문서를 고른다",
+        "쿼리와 가장 가까운 centroid의 클러스터를 찾고, 그 클러스터 안 문서들과만 유사도를 계산한다. 최적은 아니지만 훨씬 빠르고 대체로 정확하다",
+        "클러스터의 centroid만 반환하고 문서와의 유사도는 계산하지 않는다",
+        "이 방식은 항상 전수 비교와 정확히 같은 결과를 보장한다"
+      ],
+      "answer": 1,
+      "explanation": "관련 문서가 다른 클러스터 경계 근처에 있으면 놓칠 수 있으므로 최적(optimal)은 아니지만, 속도와 정확도의 균형이 좋다.",
+      "explanationImage": "images/search2/ann-index-clusters.jpg",
+      "explanationImageAlt": "문서 벡터를 네 개 클러스터로 나누고 각 클러스터에 centroid(마름모)가 있는 ANN index"
+    },
+    {
+      "id": 32,
+      "type": "choice",
+      "question": "사전학습(pretraining) 후 미세조정(fine-tuning)하는 방식의 장점으로 옳은 것은?",
+      "choices": [
+        "처음부터 학습하는 것보다 레이블 데이터가 훨씬 적게 필요하고, 사전학습에서 얻은 일반 지식을 활용할 수 있다",
+        "레이블 데이터가 전혀 필요 없다",
+        "사전학습 모델은 이미 모든 downstream 과제에 최적화되어 있어 추가 학습이 필요 없다",
+        "사전학습 지식을 모두 지우고 새로 학습한다"
+      ],
+      "answer": 0,
+      "explanation": "사전학습 모델은 일반 지식을 갖지만 분류·검색 같은 과제별 지식은 부족하므로, 적은 레이블 데이터(human supervision)로 미세조정한다."
+    },
+    {
+      "id": 33,
+      "type": "choice",
+      "question": "그림처럼 하나의 쿼리에 대해 Lover 앨범 문서 > 1989 앨범 문서 > … > Golden 문서 순으로 정렬하는 랭킹 문제가 분류 문제와 다른 점은?",
+      "image": "images/search2/ranking-example.png",
+      "imageAlt": "검색창의 쿼리 'I want taylor album with the song cruel summer' 옆에 Lover 앨범 설명 > 1989 (Taylor's Version) 설명 > … > Golden 노래 설명 순서로 문서 상자가 나열된 그림",
+      "choices": [
+        "랭킹은 각 문서에 대해 관련/비관련을 독립적으로 예측하는 것이다",
+        "랭킹은 여러 후보 사이의 상대적 순서가 중요하며, 후보마다 독립적으로 예측하는 것이 아니다",
+        "랭킹에서는 관련 문서가 항상 하나뿐이다",
+        "랭킹은 문서의 길이 순서로 정렬하는 것이다"
+      ],
+      "answer": 1,
+      "explanation": "1989 앨범 문서도 어느 정도 관련 있지만 Lover 문서보다는 덜 관련 있다. 랭킹은 이런 상대적 순서를 다룬다."
+    },
+    {
+      "id": 34,
+      "type": "choice",
+      "question": "Pair-wise 학습에 대한 설명으로 옳은 것은?",
+      "choices": [
+        "각 문서의 절대적인 관련 확률을 정확히 맞히도록 학습한다",
+        "절대적인 관련도를 예측하는 대신, d⁺를 d⁻보다 선호하도록(점수가 더 높도록) 학습한다",
+        "한 쿼리에 대한 모든 후보 문서의 순열 확률을 최대화한다",
+        "negative 문서 없이 positive 문서만으로 학습한다"
+      ],
+      "answer": 1,
+      "explanation": "L_pair = −log σ(score(q, d⁺) − score(q, d⁻)). 1번은 point-wise, 3번은 list-wise(graded)에 해당한다."
+    },
+    {
+      "id": 35,
+      "type": "choice",
+      "question": "이진 분류에서 sigmoid와 softmax의 관계로 옳은 것은?",
+      "choices": [
+        "둘은 출발 가정(Bernoulli vs Categorical)이 같고 결과도 항상 다르다",
+        "두 logit에 대한 softmax는 logit 차이에 sigmoid를 적용한 것과 같아서, 이진 경우 둘 중 무엇을 쓸지는 구현상의 선택이다",
+        "softmax는 이진 분류에 사용할 수 없다",
+        "sigmoid의 출력 범위는 (−1, 1)이다"
+      ],
+      "answer": 1,
+      "explanation": "p₁ = e^(u₁) / (e^(u₀) + e^(u₁)) = σ(u₁ − u₀). 출발 가정은 다르지만(Bernoulli vs Categorical) 이진에서는 같은 형태가 된다. sigmoid의 출력 범위는 (0, 1)이다."
+    },
+    {
+      "id": 36,
+      "type": "choice",
+      "question": "그림은 list-wise(binary) 학습을 나타낸다. 이 학습의 목표로 옳은 것은?",
+      "image": "images/search2/listwise-binary.png",
+      "imageAlt": "Query, Lover 문서, Golden 문서, The Fate of Ophelia 문서가 각각 PLM을 거쳐 score(q,d+) > {score(q,d1-), score(q,d2-), …, score(q,dN-)} 관계로 연결된 그림",
+      "choices": [
+        "각 문서 쌍마다 따로 BCE 손실을 계산한다",
+        "관련 문서 d⁺ 하나와 여러 d⁻의 점수에 softmax를 적용하여, d⁺가 가장 높은 점수(확률)를 받도록 하나의 손실로 함께 학습한다",
+        "모든 negative 문서의 점수를 서로 다른 순서로 정렬하도록 학습한다",
+        "d⁺와 d⁻ 하나만 비교하여 점수 차이를 크게 만든다"
+      ],
+      "answer": 1,
+      "explanation": "List-wise는 여러 문서의 상대적 관련도를 하나의 손실 안에서 함께 고려한다. 4번은 pair-wise 설명이다."
+    },
+    {
+      "id": 37,
+      "type": "choice",
+      "question": "List-wise(graded relevance) 학습이 필요한 이유로 옳은 것은?",
+      "choices": [
+        "binary list-wise 손실은 계산이 불가능하기 때문이다",
+        "binary list-wise 손실은 모든 비관련 문서를 똑같이 나쁜 것으로 취급하므로, '매우 관련 > 부분 관련 > 비관련' 같은 세밀한 차이를 반영하기 위해서다",
+        "graded 방식은 negative 문서가 필요 없기 때문이다",
+        "graded 방식은 point-wise와 같은 BCE 손실을 쓰기 때문이다"
+      ],
+      "answer": 1,
+      "explanation": "Graded 방식은 Plackett-Luce 모델로 정답 순열 π*의 확률을 최대화하여, 문서 사이의 상대적 선호 순서를 보존하도록 학습한다."
+    },
+    {
+      "id": 38,
+      "type": "choice",
+      "question": "In-batch negative가 무작위 negative 샘플링보다 효율적인 이유는?",
+      "choices": [
+        "negative 문서를 사람이 직접 레이블링하기 때문이다",
+        "배치 안에 이미 인코딩된 다른 쿼리의 positive 문서를 negative로 재사용하므로, 별도로 negative를 뽑아 인코딩할 필요가 없기 때문이다",
+        "배치 크기를 1로 고정할 수 있기 때문이다",
+        "positive 문서를 사용하지 않기 때문이다"
+      ],
+      "answer": 1,
+      "explanation": "N개 쌍을 한 번에 GPU에 넣으면, 각 쿼리는 자기 positive 1개와 나머지 N − 1개 문서를 negative로 사용한다."
+    },
+    {
+      "id": 39,
+      "type": "essay",
+      "question": "Dense retrieval이 문서를 검색하는 전체 과정을 (1) 미리 해 두는 단계와 (2) 쿼리가 들어왔을 때의 단계로 나누어 설명하시오.",
+      "answer": "(1) 인덱싱 단계: 코퍼스의 각 문서를 BERT 같은 사전학습(또는 미세조정된) 모델로 인코딩하여, CLS 표현이나 mean pooling으로 dense vector를 만들고 ANN index에 저장한다. ANN index(예: IVF)는 문서 벡터를 클러스터로 나누고 각 클러스터를 centroid로 대표한다. (2) 검색 단계: 쿼리도 같은 방식으로 dense vector로 인코딩한 뒤, 가장 가까운 centroid의 클러스터를 찾고 그 안의 문서들과만 코사인 유사도나 내적을 계산해 유사도가 높은 순으로 문서를 반환한다. 전수 비교를 피하므로 최적은 아니지만 빠르고 대체로 정확하다.",
+      "keywords": [
+        "문서 인코딩(BERT)",
+        "dense vector",
+        "ANN index",
+        "centroid/클러스터",
+        "쿼리 인코딩",
+        "코사인 유사도/내적"
+      ],
+      "explanation": "lexical retrieval의 '문서 처리·색인 → inverted index / 쿼리 처리 → 점수 계산' 구조와 같은 틀에서, 표현이 sparse → dense, 인덱스가 inverted index → ANN index로 바뀐 것이다."
+    },
+    {
+      "id": 40,
+      "type": "essay",
+      "question": "Learning to rank의 point-wise, pair-wise, list-wise 학습을 각각 무엇을 학습하는지와 손실 함수 관점에서 비교하시오.",
+      "answer": "Point-wise는 각 (q, d) 쌍의 관련 여부를 독립적으로 예측하는 이진 분류로, σ(score)로 관련 확률을 구해 BCE 손실로 학습한다. Pair-wise는 관련 문서 d⁺와 비관련 문서 d⁻를 비교해 d⁺의 점수가 더 높도록 학습하며, 손실은 −log σ(score(q,d⁺) − score(q,d⁻))이다. List-wise는 여러 후보 문서를 한 손실 안에서 함께 다룬다. binary 버전은 d⁺와 여러 d⁻의 점수에 softmax를 적용해 d⁺의 확률을 높이는 contrastive loss이고, graded 버전은 Plackett-Luce 모델로 정답 순열의 확률을 최대화한다. 일반적으로 list-wise가 성능이 가장 좋지만 계산 비용이 가장 크다.",
+      "keywords": [
+        "독립적 예측 + BCE",
+        "d⁺ > d⁻ 비교 + 점수 차이",
+        "여러 문서 함께 + softmax",
+        "Plackett-Luce",
+        "성능 vs 계산 비용"
+      ],
+      "explanation": "세 방식 모두 PLM으로 score(q, d)를 계산하는 점은 같고, 손실 함수가 한 번에 몇 개의 문서를 어떻게 비교하는지가 다르다."
+    }
+  ]
+}
